@@ -56,6 +56,14 @@ export function trophyChange(s,total=Infinity){
  const reward=s.mode==='solo'?(6-s.stats.place)*2:(s.winner===s.players[0].team?5:-2)
  return reward < -total ? 0-total : reward
 }
+export function trophyResult(s,total,previousWins){
+ const base=trophyChange(s,total)
+ if(base===null)return null
+ const won=s.mode==='solo'?s.stats.place<=3:s.winner===s.players[0].team
+ const wins=won?previousWins+1:0
+ const bonus=won?Math.min(previousWins,10):0
+ return {wins,bonus,change:base+bonus}
+}
 export function create(seed=Math.floor(Math.random()*2**32),mode='control'){
  const scale=fieldScale(mode)
  const players=mode==='solo'

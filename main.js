@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,sausageScale,aimRange,fieldScale,matchOver,trophyChange,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,sausageScale,aimRange,fieldScale,matchOver,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -203,13 +203,20 @@ modes.onchange=()=>{
  }[mode]
 }
 const trophyKey='poepsik-stars.trophies'
-let trophies=0
+const winsKey='poepsik-stars.winStreak'
+let trophies=0,wins=0
 try{
+ const savedWins=Number(localStorage.getItem(winsKey))
+ if(Number.isSafeInteger(savedWins)&&savedWins>0)wins=savedWins
  const saved=Number(localStorage.getItem(trophyKey))
  if(Number.isSafeInteger(saved))trophies=Math.max(0,saved)
  if(saved<0)localStorage.setItem(trophyKey,'0')
 }catch{} // Keep playing with an in-memory total when storage is disabled.
-function showTrophies(change=null){
+function showTrophies(result=null){
+ const change=result?.change??null
+ const streak=$('#winStreak')
+ streak.hidden=!wins
+ streak.textContent='🔥 '+wins+' op rij'+(result?.bonus?' (incl. +'+result.bonus+' bonus)':'')
  $('#trophyTotal').textContent=trophies
  const delta=$('#trophyChange')
  delta.hidden=change===null
@@ -218,16 +225,28 @@ function showTrophies(change=null){
  delta.classList.toggle('loss',change<0)
 }
 showTrophies()
+function bellyNumber(selector,count){
+ const number=$(selector)
+ number.textContent=count||''
+ number.style.fontSize=Math.min(32,68/String(count).length)+'px'
+}
 function stop(){
  if(!playing)return
  playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
- const change=trophyChange(state,trophies)
- const finished=change!==null
+ const result=trophyResult(state,trophies,wins)
+ const finished=result!==null
  if(finished){
-  trophies+=change
-  try{localStorage.setItem(trophyKey,String(trophies))}catch{}
+  trophies+=result.change
+  bellyNumber('#previousBelly',wins)
+  wins=result.wins
+  bellyNumber('#belly',wins)
+  $('#streakTitle').textContent=wins?'Winreeks: '+wins:'Geen winreeks'
+  try{
+   localStorage.setItem(trophyKey,String(trophies))
+   localStorage.setItem(winsKey,String(wins))
+  }catch{}
  }
- showTrophies(change)
+ showTrophies(result)
  $('#home').hidden=!finished
  $('#placement').hidden=!finished||state.mode!=='solo'
  if(!$('#placement').hidden)$('#placement').textContent=`#${state.stats.place} / ${state.players.length}`

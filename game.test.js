@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,aimRange,matchOver,trophyChange,step,bot,goal,HZ} from './game.js'
+import {create,aimRange,matchOver,trophyChange,trophyResult,step,bot,goal,HZ} from './game.js'
 
 test('control does not stack and contesting freezes progress',()=>{
  const s=create()
@@ -495,4 +495,32 @@ test('losses cannot deduct more trophies than the current total',()=>{
  solo.stats.place=10
  assert.equal(trophyChange(solo,3),-3)
  assert.equal(trophyChange(solo,0),0)
+})
+
+test('win bonuses start on the second win, cap at ten and reset after defeat',()=>{
+ const s=create(42,'ko')
+ assert.equal(trophyResult(s,20,3),null)
+ s.winner=0
+ let wins=0
+ for(const bonus of [0,1,2,3,4,5,6,7,8,9,10,10,10]){
+  const result=trophyResult(s,20,wins)
+  wins++
+  assert.deepEqual(result,{wins,bonus,change:5+bonus})
+ }
+ s.winner=1
+ assert.deepEqual(trophyResult(s,1,wins),{wins:0,bonus:0,change:-1})
+})
+
+test('only Solo podium finishes continue the shared win streak',()=>{
+ const s=create(42,'solo')
+ s.players[0].dead=1
+ for(let place=2;place<=10;place++){
+  s.stats.place=place
+  const bonus=place<=3?2:0
+  assert.deepEqual(trophyResult(s,20,2),{wins:bonus?3:0,bonus,change:12-2*place+bonus})
+ }
+ s.players[0].dead=0
+ s.winner=0
+ s.stats.place=1
+ assert.deepEqual(trophyResult(s,20,11),{wins:12,bonus:10,change:20})
 })

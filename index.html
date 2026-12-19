@@ -24,11 +24,19 @@ h1{margin:0;font:italic 1000 clamp(24px,5vw,46px) system-ui;letter-spacing:-2px;
 button{cursor:pointer;background:#ffdc54;color:#18273e;font:inherit;border:none;border-radius:12px;padding:12px 32px;box-shadow:0 4px #dd9323}
 #trophies{margin:10px auto 0;width:fit-content;background:#081e35;border-radius:20px;padding:4px 14px;color:#ffdc54;font-size:17px}
 #trophyChange{margin-left:10px;color:#7bf598}
+#winStreak{color:#ffdc54;font-size:14px;margin-top:4px}
 #trophyChange.loss{color:#ff8493}
 #placement{margin-top:6px;color:#ffdc54;font-size:20px}
-#stats:not([hidden]){display:flex;gap:8px;margin:14px 0}
+#stats:not([hidden]){display:flex;align-items:center;gap:6px;margin:6px 0}
 #stats div{flex:1;background:#081e35;border-radius:12px;padding:8px;color:#bdeaff;font-size:12px}
 #stats strong{display:block;font-size:25px;color:#ffdc54}
+#streakHero{width:clamp(84px,17vh,126px);overflow:visible}
+#previousBelly{animation:streakOut .25s ease-in .65s both}
+#belly{animation:streakIn .32s ease-out 1.1s both}
+@keyframes streakOut{from{opacity:1}to{opacity:0;transform:scale(.6)}}
+@keyframes streakIn{from{opacity:0;transform:scale(.6)}75%{opacity:1;transform:scale(1.1)}to{opacity:1;transform:scale(1)}}
+#streakHero text{transform-origin:60px 112px;fill:#132644;font:1000 32px system-ui;text-anchor:middle}
+@media(max-height:440px){aside:not([hidden]){max-height:98dvh;overflow-y:auto;touch-action:pan-y}aside *{touch-action:pan-y}}
 #stats #deaths{color:#ff8493}
 #home{background:#087fe3;color:white;box-shadow:0 4px #055293}
 aside button{padding-inline:16px}
@@ -62,6 +70,7 @@ body:not(.intro) #modes{display:none}
 <aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
 <div id="credits">made by FunnyWorld (Atoe&amp;Misha)</div>
 <div id="trophies" aria-live="polite">🏆 <span id="trophyTotal">0</span><span id="trophyChange" hidden></span></div>
+<div id="winStreak" hidden></div>
 <div id="modes" role="radiogroup" aria-label="Game mode">
  <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
  <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
@@ -72,6 +81,45 @@ body:not(.intro) #modes{display:none}
 <div id="placement" hidden></div>
 <div id="stats" hidden>
  <div>YOUR KOs<strong id="kills">0</strong></div>
+ <svg id="streakHero" viewBox="0 0 120 156" role="img" aria-labelledby="streakTitle">
+  <title id="streakTitle">Winreeks</title>
+  <defs>
+   <linearGradient id="suit" x2="0" y2="1">
+    <stop stop-color="#55ccff"/><stop offset="1" stop-color="#0872df"/>
+   </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="147" rx="45" ry="7" fill="#061a30"/>
+  <g stroke="#081e35" stroke-width="3" fill="url(#suit)" stroke-linejoin="round">
+   <rect x="30" y="122" width="27" height="25" rx="11"/>
+   <rect x="63" y="122" width="27" height="25" rx="11"/>
+   <path d="M37 87Q10 88 12 115Q21 129 36 109M83 87Q110 88 108 115Q99 129 84 109"/>
+   <rect x="26" y="72" width="68" height="65" rx="29"/>
+   <circle cx="18" cy="114" r="9" fill="#fff6e1"/>
+   <circle cx="102" cy="114" r="9" fill="#fff6e1"/>
+   <path d="M16 43L20 4L42 18Q60 11 78 18L100 4L104 43Q111 86 60 86Q9 86 16 43Z"/>
+   <circle cx="15" cy="54" r="13" fill="#864121"/>
+   <circle cx="105" cy="54" r="13" fill="#864121"/>
+  </g>
+  <path fill="#ff95ac" d="M23 27L24 12L35 21ZM97 27L96 12L85 21Z"/>
+  <ellipse cx="60" cy="52" rx="39" ry="31" fill="#763814"/>
+  <g fill="#ffcb87">
+   <circle cx="15" cy="54" r="7"/><circle cx="105" cy="54" r="7"/>
+   <circle cx="46" cy="48" r="18"/><circle cx="74" cy="48" r="18"/>
+   <ellipse cx="60" cy="62" rx="25" ry="16"/>
+  </g>
+  <g fill="#182137">
+   <ellipse cx="46" cy="48" rx="5" ry="7"/><ellipse cx="74" cy="48" rx="5" ry="7"/>
+   <ellipse cx="60" cy="58" rx="4" ry="3"/>
+  </g>
+  <path d="M51 65Q60 74 69 65" stroke="#182137" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <g fill="#fff6e1">
+   <circle cx="44" cy="45" r="2"/><circle cx="72" cy="45" r="2"/>
+   <ellipse cx="60" cy="111" rx="28" ry="23"/>
+  </g>
+  <circle cx="60" cy="86" r="5" fill="#ffcb28"/>
+  <text id="previousBelly" x="60" y="112" dominant-baseline="central"></text>
+  <text id="belly" x="60" y="112" dominant-baseline="central"></text>
+ </svg>
  <div>DEATHS<strong id="deaths">0</strong></div>
 </div>
 <button id="play">Start</button>

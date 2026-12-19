@@ -38,8 +38,9 @@ function drop(s){
  if(sites.length)s.packs.push(sites[Math.floor(random(s)*sites.length)])
  s.nextDrop=s.tick+Math.round(HZ*(4+random(s)*2))
 }
+export const koGoal=5
 export function create(seed=Math.floor(Math.random()*2**32)){
- const s={seed,packs:[],tick:0,players:[0,1,2,3].map(spawn),shots:[],score:[0,0],owner:-1,winner:-1}
+ const s={seed,mode:"control",packs:[],tick:0,players:[0,1,2,3].map(spawn),shots:[],score:[0,0],owner:-1,winner:-1}
  for(let i=0;i<3;i++)drop(s)
  return s
 }
@@ -131,9 +132,16 @@ export function step(s,inputs){
   b.x+=b.dx*.25;b.z+=b.dz*.25
   if(walls.some(w=>length(...overlap(b,w))<.13))return false
   const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+.13)
-  if(p){if(!--p.hp)p.dead=150;return false}
+  if(p){
+   if(!--p.hp){
+    p.dead=150
+    if(s.mode==='ko'&&s.winner<0&&++s.score[b.team]>=koGoal)s.winner=b.team
+   }
+   return false
+  }
   return --b.life>0
  })
+ if(s.mode==='ko')return
  const teams=new Set(s.players.filter(p=>!p.dead&&length(p.x,p.z)<=radius).map(p=>p.team))
  s.owner=teams.size===1?[...teams][0]:teams.size?-2:-1
  if(s.owner>=0&&++s.score[s.owner]>=goal)s.winner=s.owner

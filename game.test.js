@@ -59,3 +59,18 @@ test('ammo stacks every second and sausages only heal injured fighters',()=>{
  assert.equal(s.packs.length,3)
  assert.equal(p.ammo,4)
 })
+
+test('Team KO ignores ring control and ends on the fifth elimination',()=>{
+ const s=create(42)
+ s.mode='ko'
+ Object.assign(s.players[2],{x:0,z:0})
+ for(let i=1;i<=5;i++){
+  Object.assign(s.players[1],{x:-14,z:1,hp:1,dead:0})
+  step(s,[{dx:1,fire:true}])
+  step(s,[])
+  step(s,[])
+  assert.deepEqual(s.score,[i,0])
+  assert.equal(s.winner,i===5?0:-1)
+  if(i<5)for(let tick=0;tick<150;tick++)step(s,[])
+ }
+})

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,step,bot,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,step,bot,koGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -122,18 +122,37 @@ function command(){
  if(keys.has("Space"))return {x:input.x,z:input.z,fire:true}
  return input
 }
+const modes=$('#modes')
+const title=$('h1').cloneNode(true)
+const selectedMode=()=>modes.querySelector(':checked').value
+modes.onchange=()=>{
+ $('#objective').textContent=selectedMode()==='ko'
+  ? 'First team to '+koGoal+' KOs wins.'
+  : 'Hold the ring for 30 seconds to win.'
+}
 function stop(){
  if(!playing)return
  playing=false;mouseAim=null;keys.clear();sticks.forEach(a=>a.pad.remove());sticks.clear();firing=false
+ $('#home').hidden=state.winner<0
  panel.hidden=false;$('#pause').hidden=true
  $('h1').textContent=['VICTORY','DEFEAT'][state.winner]||'PAUSED'
- $('button').textContent=state.winner<0?'RESUME':'PLAY AGAIN'
+ $('#play').textContent=state.winner<0?'RESUME':'PLAY AGAIN'
 }
 onblur=stop;$('#pause').onclick=stop
 onkeydown=e=>{if(playing&&(e.code==='Space'||e.code.startsWith('Arrow')))e.preventDefault();$('footer').textContent=keyboardHint;if(e.code==='Escape')stop();else keys.add(e.code)}
 onkeyup=e=>keys.delete(e.code)
-$('button').onclick=()=>{
+$('#home').onclick=()=>{
+ document.body.classList.add('intro')
+ $('h1').replaceWith(title.cloneNode(true))
+ $('#home').hidden=true
+ $('#play').textContent='Start'
+ $('#play').focus()
+}
+$('#play').onclick=()=>{
  if(state.winner>=0)state=create()
+ state.mode=selectedMode()
+ ring.visible=state.mode==='control'
+ document.body.classList.remove('intro')
  panel.hidden=true;$('#pause').hidden=false;playing=true;acc=0
 }
 function frame(now){
@@ -170,8 +189,8 @@ function frame(now){
  })
  const {owner,score,players}=state
  ring.material.color.set(colors[owner]??(owner===-2?0xffd343:0xffffff))
- document.querySelectorAll('b').forEach((el,i)=>el.textContent=Math.floor(score[i]/HZ))
- $('small').textContent=players[0].dead?'RETURN IN '+Math.ceil(players[0].dead/HZ):concealed(me)?'HIDDEN • '+['CONTESTED','NEUTRAL','BLUE','CORAL'][owner+2]:['CONTESTED','HOLD FOR 30s','BLUE CONTROL','CORAL CONTROL'][owner+2]
+ document.querySelectorAll('b').forEach((el,i)=>el.textContent=state.mode==='ko'?score[i]:Math.floor(score[i]/HZ))
+ $('small').textContent=players[0].dead?'RETURN IN '+Math.ceil(players[0].dead/HZ):concealed(me)?'HIDDEN • '+['CONTESTED','NEUTRAL','BLUE','CORAL'][owner+2]:state.mode==='ko'?'FIRST TO '+koGoal+' KOs':['CONTESTED','HOLD FOR 30s','BLUE CONTROL','CORAL CONTROL'][owner+2]
  renderer.render(scene,camera)
  requestAnimationFrame(frame)
 }

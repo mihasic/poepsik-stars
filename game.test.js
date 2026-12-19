@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,matchOver,step,bot,goal,HZ} from './game.js'
+import {create,aimRange,matchOver,step,bot,goal,HZ} from './game.js'
 
 test('control does not stack and contesting freezes progress',()=>{
  const s=create()
@@ -169,5 +169,35 @@ test('solo placement runs from tenth to first and stays fixed after elimination'
   step(s,[])
   assert.equal(matchOver(s),true)
   assert.equal(s.stats.place,place)
+ }
+})
+
+test('auto aim picks the closest exposed opponent, ignoring allies, bushes and walls',()=>{
+ const s=create(42)
+ const [me,enemy,ally,other]=s.players
+ Object.assign(me,{x:-6,z:0})
+ Object.assign(ally,{x:-5,z:0})
+ Object.assign(enemy,{x:-6,z:-3,reveal:10})
+ Object.assign(other,{x:1,z:0})
+ assert.equal(aimRange(s.mode,me,0,-1),1.25)
+ assert.equal(aimRange(s.mode,me,1,0),10)
+ step(s,[{auto:true}])
+ assert.equal(s.shots[0].dx,1)
+ Object.assign(enemy,{x:-10,z:1,reveal:0})
+ me.cool=0
+ step(s,[{auto:true}])
+ assert.equal(s.shots[1].dx,1)
+ enemy.reveal=10
+ me.cool=0
+ step(s,[{auto:true}])
+ assert.ok(s.shots[2].dx<0)
+})
+
+test('auto aim saves ammo when nobody is in range',()=>{
+ for(const mode of ['solo','control','ko']){
+  const s=create(42,mode)
+  step(s,[{auto:true}])
+  assert.equal(s.players[0].ammo,3)
+  assert.equal(s.shots.length,0)
  }
 })

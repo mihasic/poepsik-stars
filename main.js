@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,fieldScale,matchOver,step,bot,koGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,aimRange,fieldScale,matchOver,step,bot,koGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -87,6 +87,28 @@ const keys=new Set()
 let mouseAim=null
 let firing=false
 const sticks=new Map()
+let pendingShot=null
+const guide=new T.Mesh(new T.PlaneGeometry(.18,1),new T.MeshBasicMaterial({
+ color:0xfffaac,transparent:true,opacity:.85,depthTest:false
+}))
+guide.rotation.order='YXZ'
+guide.rotation.x=-Math.PI/2
+guide.renderOrder=10
+scene.add(guide)
+function showAim(me){
+ guide.visible=false
+ if(!playing||me.dead)return
+ for(const a of sticks.values()){
+  if(a.left||!a.aim)continue
+  const {dx,dz}=a.aim
+  const range=aimRange(state.mode,me,dx,dz)
+  const offset=range/(2*Math.hypot(dx,dz))
+  guide.position.set(me.x+dx*offset,.4,me.z+dz*offset)
+  guide.rotation.y=Math.atan2(dx,dz)
+  guide.scale.y=range
+  guide.visible=range>0
+ }
+}
 const controls=$('#controls')
 const touchDevice=matchMedia('(pointer:coarse)')
 function releaseStick(id){
@@ -96,8 +118,8 @@ function releaseStick(id){
  stick.pad.style.cssText=''
  sticks.delete(id)
 }
-const keyboardHint='WASD / arrows move • Mouse fire • Space shoot'
-const touchHint='Left drag to move　 •　 Right drag to aim and fire'
+const keyboardHint='WASD / arrows move • Mouse fire • Space auto-aim'
+const touchHint='Left: move • Right: tap to auto-fire or drag and release'
 $('footer').textContent=touchDevice.matches?touchHint:keyboardHint
 onpointerdown=e=>{
  if(!playing||e.target===$('#pause'))return
@@ -119,12 +141,15 @@ onpointerdown=e=>{
   pad.style.left=x-rect.width/2+'px'
   pad.style.top=y-rect.height/2+'px'
  }
- sticks.set(e.pointerId,{pad,left,x,y,u:0,v:0})
+ sticks.set(e.pointerId,{pad,left,x,y,startX:e.clientX,startY:e.clientY,u:0,v:0})
  onpointermove(e)
 }
 onpointermove=e=>{
  const a=sticks.get(e.pointerId)
- if(a){a.u=(e.clientX-a.x)/40;a.v=(e.clientY-a.y)/40
+ if(a){
+ if(!a.left&&Math.hypot(e.clientX-a.startX,e.clientY-a.startY)>8)a.dragged=true
+ a.u=(e.clientX-a.x)/40;a.v=(e.clientY-a.y)/40
+ if(a.dragged&&Math.hypot(a.u,a.v)>.15)a.aim={dx:a.u,dz:a.v*1.132}
  const r=28/Math.max(1,Math.hypot(a.u,a.v))
  a.pad.firstChild.style.transform='translate('+a.u*r+'px,'+a.v*r+'px)'
  }
@@ -134,19 +159,34 @@ onpointermove=e=>{
   if(dx||dz)mouseAim={dx,dz}
  }
 }
-onpointerup=onpointercancel=e=>{releaseStick(e.pointerId);if(e.pointerType==="mouse")firing=false}
+onpointercancel=e=>{
+ releaseStick(e.pointerId)
+ if(e.pointerType==='mouse')firing=false
+}
+onpointerup=e=>{
+ const a=sticks.get(e.pointerId)
+ if(a&&!a.left&&playing&&!state.players[0].dead){
+  onpointermove(e)
+  pendingShot=a.aim?{...a.aim,fire:true}:{auto:true}
+ }
+ onpointercancel(e)
+}
 function command(){
  const down=(key,arrow)=>Number(keys.has(key)||keys.has(arrow))
  const x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  const z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')
- if(state.players[0].dead||keys.has('Space')||sticks.size||(!firing&&(x||z)))mouseAim=null
+ if(state.players[0].dead||pendingShot||sticks.size||(!firing&&(x||z)))mouseAim=null
  const input={x,z,fire:firing}
  if(firing&&mouseAim)Object.assign(input,mouseAim)
  for(const a of sticks.values()){
   if(a.left){input.x=a.u;input.z=a.v}
-  else {input.dx=a.u;input.dz=a.v;input.fire=Math.hypot(a.u,a.v)>.15}
+  else input.fire=false
  }
- if(keys.has("Space"))return {x:input.x,z:input.z,fire:true}
+ if(pendingShot){
+  const shot=pendingShot
+  pendingShot=null
+  return {x:input.x,z:input.z,...shot}
+ }
  return input
 }
 const modes=$('#modes')
@@ -163,7 +203,7 @@ modes.onchange=()=>{
 }
 function stop(){
  if(!playing)return
- playing=false;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
+ playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
  const finished=matchOver(state)
  $('#home').hidden=!finished
  $('#placement').hidden=!finished||state.mode!=='solo'
@@ -177,7 +217,15 @@ function stop(){
  $('#play').textContent=!finished?'RESUME':'PLAY AGAIN'
 }
 onblur=stop;$('#pause').onclick=stop
-onkeydown=e=>{if(playing&&(e.code==='Space'||e.code.startsWith('Arrow')))e.preventDefault();$('footer').textContent=keyboardHint;if(e.code==='Escape')stop();else keys.add(e.code)}
+onkeydown=e=>{
+ if(!playing)return
+ if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ $('footer').textContent=keyboardHint
+ if(e.code==='Escape')stop()
+ else if(e.code==='Space'){
+  if(!e.repeat&&!state.players[0].dead)pendingShot={auto:true}
+ }else keys.add(e.code)
+}
 onkeyup=e=>keys.delete(e.code)
 $('#home').onclick=()=>{
  document.body.classList.add('intro')
@@ -213,6 +261,7 @@ function frame(now){
   if(matchOver(state))stop()
  }
  const me=state.players[0]
+ showAim(me)
  packs.forEach((root,i)=>{
   const pack=state.packs[i]
   root.visible=!!pack

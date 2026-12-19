@@ -98,6 +98,32 @@ function navigation(walls){
  return {steer,clear}
 }
 const standardNav=navigation(walls),soloNav=navigation(soloWalls)
+const shotSpeed=.25,shotLife=40
+function blocked(mode,point){
+ const obstacles=mode==='solo'?soloWalls:walls
+ return obstacles.some(w=>length(...overlap(point,w))<.13)
+}
+export function aimRange(mode,p,dx,dz){
+ const size=length(dx,dz)
+ if(!size)return 0
+ for(let i=1;i<=shotLife;i++){
+  const t=i*shotSpeed/size
+  if(blocked(mode,{x:p.x+t*dx,z:p.z+t*dz}))return (i-1)*shotSpeed
+ }
+ return shotLife*shotSpeed
+}
+function autoAim(s,p){
+ let nearest=null,best=Infinity
+ for(const q of s.players){
+  if(q.team===p.team||!visibleTo(p,q))continue
+  const dx=q.x-p.x,dz=q.z-p.z,d=length(dx,dz)
+  if(d>=best||d>shotLife*shotSpeed+fighterRadius+.13)continue
+  if(d>0&&aimRange(s.mode,p,dx,dz)+fighterRadius+.13<d)continue
+  nearest=d?{dx,dz}:{dx:p.dx,dz:p.dz}
+  best=d
+ }
+ return nearest
+}
 export function bot(s,p){
  if(p.dead)return {}
  const {steer,clear}=s.mode==='solo'?soloNav:standardNav
@@ -127,7 +153,8 @@ export function step(s,inputs){
   if(s.mode==='solo'&&p.dead)continue
   if(s.tick%HZ===0&&p.ammo<maxAmmo)p.ammo++
   if(p.dead){if(!--p.dead)Object.assign(p,spawn(p.id),{ammo:p.ammo});continue}
-  const {x=0,z=0,dx=0,dz=0,fire}=inputs[p.id]||{}
+  const {x=0,z=0,auto=false}=inputs[p.id]||{}
+  let {dx=0,dz=0,fire}=inputs[p.id]||{}
   const speed=5/HZ/Math.max(1,length(x,z))
   p.x=clamp(p.x+x*speed,fighterRadius-boundaryX,boundaryX-fighterRadius)
   p.z=clamp(p.z+z*speed,fighterRadius-boundaryZ,boundaryZ-fighterRadius)
@@ -137,6 +164,11 @@ export function step(s,inputs){
   }
   const index=s.packs.findIndex(q=>length(q.x-p.x,q.z-p.z)<.85)
   if(index>=0&&p.hp<p.maxHp){s.packs.splice(index,1);p.hp++}
+  if(auto){
+   const target=autoAim(s,p)
+   fire=!!target
+   if(target){dx=target.dx;dz=target.dz}
+  }
   const manual=fire&&(dx||dz)
   const facingX=manual?dx:x,facingZ=manual?dz:z
   const aim=length(facingX,facingZ)
@@ -148,13 +180,13 @@ export function step(s,inputs){
    p.reveal=HZ
    p.cool=p.id?31:17
    const {x,z,dx,dz,team}=p
-   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:40})
+   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife})
   }
  }
  s.shots=s.shots.filter(b=>{
   if(s.mode==='solo'&&s.winner>=0)return false
-  b.x+=b.dx*.25;b.z+=b.dz*.25
-  if(obstacles.some(w=>length(...overlap(b,w))<.13))return false
+  b.x+=b.dx*shotSpeed;b.z+=b.dz*shotSpeed
+  if(blocked(s.mode,b))return false
   const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+.13)
   if(p){
    if(!--p.hp){

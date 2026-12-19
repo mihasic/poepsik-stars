@@ -126,7 +126,7 @@ test('each mode replenishes spent ammo without exceeding three',()=>{
 })
 
 test('personal stats count final hits and deaths across respawns and reset each match',()=>{
- for(const mode of ['control','ko','solo']){
+ for(const mode of ['control','ko','solo','hunt']){
   const s=create(42,mode)
   const [me,enemy,ally,other]=s.players
   function eliminate(shooter,victim,x){
@@ -137,9 +137,9 @@ test('personal stats count final hits and deaths across respawns and reset each 
    assert.ok(victim.dead)
   }
   eliminate(ally,other,1)
-  assert.deepEqual(s.stats,{kills:0,deaths:0})
+  assert.deepEqual(s.stats,{hits:0,kills:0,deaths:0})
   eliminate(me,enemy,-3)
-  assert.deepEqual(s.stats,{kills:1,deaths:0})
+  assert.deepEqual(s.stats,{hits:1,kills:1,deaths:0})
   for(let i=0;i<150;i++)step(s,[])
   const rival=mode==='solo'?s.players[4]:enemy
   eliminate(rival,me,-3)
@@ -150,9 +150,9 @@ test('personal stats count final hits and deaths across respawns and reset each 
   if(mode!=='solo'){
    for(let i=0;i<150;i++)step(s,[])
    eliminate(me,enemy,-3)
-   assert.deepEqual(s.stats,{kills:2,deaths:1})
+   assert.deepEqual(s.stats,{hits:2,kills:2,deaths:1})
   }
-  assert.deepEqual(create(42,mode).stats,{kills:0,deaths:0})
+  assert.deepEqual(create(42,mode).stats,{hits:0,kills:0,deaths:0})
  }
 })
 
@@ -227,6 +227,7 @@ test('a missed super is spent and the next attack is normal',()=>{
  me.charge=5
  shoot(s,-1)
  assert.equal(me.charge,0)
+ assert.equal(s.stats.hits,0)
  assert.equal(s.superHitUntil,undefined)
  shoot(s)
  assert.equal(target.hp,9)
@@ -239,10 +240,12 @@ test('range and sausage bonuses multiply damage but each hit counts once',()=>{
  shoot(s)
  assert.equal(target.hp,4)
  assert.equal(me.charge,2)
+ assert.equal(s.stats.hits,2)
  me.charge=5
  shoot(s)
  assert.equal(target.hp,0)
  assert.equal(s.score[0],1)
+ assert.equal(s.stats.hits,3)
 })
 
 test('solo announces the final two once for two seconds',()=>{

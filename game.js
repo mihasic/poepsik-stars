@@ -73,7 +73,7 @@ export function create(seed=Math.floor(Math.random()*2**32),mode='control'){
  const players=mode==='solo'
   ? soloStarts.map(([x,z],id)=>({...spawn(id,mode),team:id,x:x*scale,z:z*scale,dx:-Math.sign(x)}))
   : [0,1,2,3].map(id=>spawn(id,mode))
- const s={seed,mode,packs:[],tick:0,players,stats:{kills:0,deaths:0},shots:[],score:[0,0],owner:-1,winner:-1}
+ const s={seed,mode,packs:[],tick:0,players,stats:{hits:0,kills:0,deaths:0},shots:[],score:[0,0],owner:-1,winner:-1}
  for(let i=0;i<(mode==='hunt'?maxPacks:3);i++)drop(s)
  return s
 }
@@ -294,6 +294,7 @@ export function step(s,inputs){
   if(blocked(s.mode,b))return false
   const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+shotRadius)
   if(p){
+   if(b.shooter===0)s.stats.hits++
    const far=shotLife-b.life+1>=shotLife/2
    p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
    const shooter=s.players[b.shooter]

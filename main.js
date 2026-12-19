@@ -307,6 +307,7 @@ function stop(){
  if(!$('#placement').hidden)$('#placement').textContent=`#${state.stats.place} / ${state.players.length}`
  $('#stats').hidden=!finished
  $('aside p').hidden=finished
+ $('#hits').textContent=state.stats.hits
  $('#kills').textContent=state.stats.kills
  $('#deaths').textContent=state.stats.deaths
  panel.hidden=false;$('#pause').hidden=true

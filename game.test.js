@@ -56,7 +56,7 @@ test('ammo refills up to three and one sausage boosts even a healthy fighter',()
  p.hp-=2
  step(s,[])
  assert.equal(p.hp,p.maxHp-2)
- assert.equal(s.packs.length,4)
+ assert.equal(s.packs.length,3)
  assert.equal(p.ammo,3)
 })
 
@@ -280,12 +280,51 @@ test('triple KO triggers only on the third personal kill in one life',()=>{
  assert.equal(s.tripleAt,event)
 })
 
-test('fighters walk 2.5 units and shots travel 7.5 units per second',()=>{
+test('fighters walk 3.75 units and shots travel 7.5 units per second',()=>{
  const s=duel(9)
  step(s,[{dx:1,fire:true}])
  for(let i=1;i<HZ;i++)step(s,[{x:1}])
  assert.equal(s.shots[0].x,1.5)
  step(s,[{x:1}])
- assert.ok(Math.abs(s.players[0].x+3.5)<1e-9)
+ assert.ok(Math.abs(s.players[0].x+2.25)<1e-9)
  assert.equal(aimRange(s.mode,s.players[0],1,0),10)
+})
+
+test('each sausage doubles damage until respawn, with HP added only once',()=>{
+ const s=duel(),[me,enemy]=s.players
+ enemy.hp=50
+ for(const power of [2,4,8,16]){
+  s.packs.push({x:me.x,z:me.z})
+  const before=enemy.hp
+  shoot(s)
+  assert.equal(before-enemy.hp,power)
+  assert.equal(me.hp,15)
+ }
+ me.hp=1
+ step(s,{1:{dx:-1,fire:true}})
+ for(let i=0;i<160;i++)step(s,[])
+ assert.equal(me.power,1)
+ assert.equal(me.hp,10)
+})
+
+test('bot leads a moving target across an open lane',()=>{
+ const s=duel(4),[me,enemy]=s.players
+ me.x=0
+ enemy.x=4
+ step(s,[{z:1}])
+ const attack=bot(s,enemy)
+ assert.ok(attack.fire&&attack.dz>0)
+ step(s,[{z:1},attack])
+ for(let i=0;i<42;i++)step(s,[{z:1}])
+ assert.equal(me.hp,9)
+})
+
+test('bot sidesteps an incoming shot while able to return fire',()=>{
+ const s=duel(5),[,enemy]=s.players
+ step(s,[{dx:1,fire:true}])
+ for(let i=1;i<25;i++)step(s,[])
+ for(let i=0;i<20;i++)step(s,{1:bot(s,enemy)})
+ assert.ok(Math.abs(enemy.z)>.47)
+ assert.equal(enemy.hp,10)
+ assert.ok(enemy.ammo<3)
 })

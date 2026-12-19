@@ -324,7 +324,7 @@ function frame(now){
  const meter=$('#ammo')
  meter.hidden=!playing
  const progress=me.charge>=superGoal?'READY':Math.round(100*me.charge/superGoal)+'%'
- meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.boost?' • ×2':'')
+ meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.power>1?' • ×'+me.power:'')
  showSuperHit(state.superHitUntil)
  showTriple(state.tripleAt)
  const scale=fieldScale(state.mode)

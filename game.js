@@ -23,7 +23,7 @@ export const superGoal=5
 function spawn(id){
  const maxHp=10
  const sign=id%2?1:-1
- return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,streak:0,charge:0,boost:false,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
+ return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,streak:0,charge:0,power:1,vx:0,vz:0,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
 }
 export const maxPacks=4
 const maxAmmo=3
@@ -129,18 +129,47 @@ export function bot(s,p){
  if(p.dead)return {}
  const {steer,clear}=s.mode==='solo'?soloNav:standardNav
  const distance=q=>length(q.x-p.x,q.z-p.z)
- if(!p.boost&&p.hp<=3&&s.packs.length){
-  const pack=s.packs.slice().sort((a,b)=>distance(a)-distance(b))[0]
-  return {...steer(p,pack),dx:pack.x-p.x,dz:pack.z-p.z}
- }
  const target=s.players.filter(q=>q.team!==p.team&&visibleTo(p,q)).sort((a,b)=>distance(a)-distance(b))[0]
  const t=s.tick/90+p.id*2
- const dx=(target?.x??0)-p.x,dz=(target?.z??0)-p.z
- const d=length(dx,dz)||1
- const error=.16*Math.sin(t*4)
- const destination=s.mode==='solo'&&target ? target : {x:1.55*Math.cos(t),z:1.55*Math.sin(t)}
- return {...steer(p,destination),
- dx:dx/d-error*dz/d,dz:dz/d+error*dx/d,fire:!!target&&d<9&&clear(p,target,.13)}
+ let destination=s.mode==='solo'&&target ? target : {x:1.55*Math.cos(t),z:1.55*Math.sin(t)}
+ if(p.power===1&&p.hp<=3&&s.packs.length){
+  destination=s.packs.slice().sort((a,b)=>distance(a)-distance(b))[0]
+ }
+ const move=dodge(s,p,clear)??steer(p,destination)
+ if(!target||distance(target)>10)return move
+ // Estimate flight time again after projecting the target's movement.
+ let ticks=distance(target)/shotSpeed
+ const aim={}
+ for(let i=0;i<3;i++){
+  aim.x=target.x+target.vx*ticks
+  aim.z=target.z+target.vz*ticks
+  ticks=distance(aim)/shotSpeed
+ }
+ const dx=aim.x-p.x,dz=aim.z-p.z
+ const error=.04*Math.sin(t*4)
+ return {...move,dx:dx-error*dz,dz:dz+error*dx,fire:ticks<=shotLife&&clear(p,aim,.13)}
+}
+
+function dodge(s,p,clear){
+ let move,nearest=2
+ const scale=fieldScale(s.mode)
+ for(const b of s.shots){
+  if(b.team===p.team||shotLife-b.life<14)continue
+  const x=p.x-b.x,z=p.z-b.z
+  const along=x*b.dx+z*b.dz,side=z*b.dx-x*b.dz
+  if(along<=0||along>=nearest||along>b.life*shotSpeed||Math.abs(side)>.65)continue
+  if(!clear(b,p,.13))continue
+  const away=Math.sign(side)||1
+  for(const sign of [away,-away]){
+   const dx=-b.dz*sign,dz=b.dx*sign
+   const end={x:p.x+dx*.75,z:p.z+dz*.75}
+   if(Math.abs(end.x)>halfWidth*scale-fighterRadius||Math.abs(end.z)>halfDepth*scale-fighterRadius||!clear(p,end))continue
+   move={x:dx,z:dz}
+   nearest=along
+   break
+  }
+ }
+ return move
 }
 // One authoritative tick. Missing commands are idle.
 export function step(s,inputs){
@@ -156,19 +185,21 @@ export function step(s,inputs){
   if(p.dead){if(!--p.dead)Object.assign(p,spawn(p.id),{ammo:p.ammo});continue}
   const {x=0,z=0,auto=false}=inputs[p.id]||{}
   let {dx=0,dz=0,fire}=inputs[p.id]||{}
-  const speed=2.5/HZ/Math.max(1,length(x,z))
+  const oldX=p.x,oldZ=p.z
+  const speed=3.75/HZ/Math.max(1,length(x,z))
   p.x=clamp(p.x+x*speed,fighterRadius-boundaryX,boundaryX-fighterRadius)
   p.z=clamp(p.z+z*speed,fighterRadius-boundaryZ,boundaryZ-fighterRadius)
   for(const wall of obstacles){
    const [u,v]=overlap(p,wall),d=length(u,v)
    if(d&&d<fighterRadius){p.x+=u*(fighterRadius/d-1);p.z+=v*(fighterRadius/d-1)}
   }
+  p.vx=p.x-oldX
+  p.vz=p.z-oldZ
   const index=s.packs.findIndex(q=>length(q.x-p.x,q.z-p.z)<.85)
-  if(index>=0&&!p.boost){
+  if(index>=0){
    s.packs.splice(index,1)
-   p.boost=true
-   p.maxHp+=5
-   p.hp+=5
+   if(p.power===1){p.maxHp+=5;p.hp+=5}
+   p.power*=2
   }
   if(auto){
    const target=autoAim(s,p)
@@ -188,7 +219,7 @@ export function step(s,inputs){
    const {x,z,dx,dz,team}=p
    const charged=p.charge>=superGoal
    if(charged)p.charge=0
-   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife,charged,damage:(charged?5:1)*(p.boost?2:1)})
+   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife,charged,damage:(charged?5:1)*p.power})
   }
  }
  s.shots=s.shots.filter(b=>{

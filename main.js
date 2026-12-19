@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,aimRange,fieldScale,matchOver,step,bot,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,sausageScale,aimRange,fieldScale,matchOver,trophyChange,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -33,7 +33,7 @@ import {terrain} from './terrain.js'
 const field=new T.Group()
 scene.add(field)
 terrain(field,box)
-const ring=mesh(scene,new T.RingGeometry(radius-.1,radius+.1,80),0xffffff,0,.03,0)
+const ring=mesh(field,new T.RingGeometry(radius-.1,radius+.1,80),0xffffff,0,.03,0)
 ring.rotation.x=-Math.PI/2
 ring.material=new T.MeshBasicMaterial()
 import {hero} from './heroes.js'
@@ -54,6 +54,7 @@ stripe(9,.205,casing,t=>{
 for(const x of [-.5,.5])mesh(sausage,new T.SphereGeometry(.205,14,10),casing,x,0,centerline(x))
 function healthPickup(){
  const root=new T.Group(),food=sausage.clone()
+ root.scale.setScalar(sausageScale)
  scene.add(root);root.add(food)
  const halo=mesh(root,new T.RingGeometry(.69,.75,40),0xffb21b,0,.03,0)
  halo.rotation.x=-Math.PI/2
@@ -77,7 +78,6 @@ function modelsFor(match){
 let models=modelsFor(state)
 function round(){
  const food=sausage.clone()
- food.scale.setScalar(.54)
  const trail=mesh(food,new T.SphereGeometry(.21,10,8),colors[0],-.78,0,.14)
  trail.scale.x=1.65
  scene.add(food)
@@ -88,7 +88,7 @@ let mouseAim=null
 let firing=false
 const sticks=new Map()
 let pendingShot=null
-const guide=new T.Mesh(new T.PlaneGeometry(.18,1),new T.MeshBasicMaterial({
+const guide=new T.Mesh(new T.PlaneGeometry(.18*sausageScale,1),new T.MeshBasicMaterial({
  color:0xfffaac,transparent:true,opacity:.85,depthTest:false
 }))
 guide.rotation.order='YXZ'
@@ -103,7 +103,7 @@ function showAim(me){
   const {dx,dz}=a.aim
   const range=aimRange(state.mode,me,dx,dz)
   const offset=range/(2*Math.hypot(dx,dz))
-  guide.position.set(me.x+dx*offset,.4,me.z+dz*offset)
+  guide.position.set(me.x+dx*offset,.2,me.z+dz*offset)
   guide.rotation.y=Math.atan2(dx,dz)
   guide.scale.y=range
   guide.visible=range>0
@@ -197,14 +197,36 @@ modes.onchange=()=>{
  $('.mode').textContent=mode==='solo'?'RELAY BAY • 10 PLAYERS':'RELAY BAY • 2v2'
  $('#objective').textContent={
   solo:'One life. Be the last one standing.',
+  hunt:'Pak als team '+huntGoal+' worstjes. Elke 10 seconden eet je je voorraad op.',
   ko:'First team to '+koGoal+' KOs wins.',
   control:'Hold the ring for 30 seconds to win.'
  }[mode]
 }
+const trophyKey='poepsik-stars.trophies'
+let trophies=0
+try{
+ const saved=Number(localStorage.getItem(trophyKey))
+ if(Number.isSafeInteger(saved))trophies=saved
+}catch{} // Keep playing with an in-memory total when storage is disabled.
+function showTrophies(change=null){
+ $('#trophyTotal').textContent=trophies
+ const delta=$('#trophyChange')
+ delta.hidden=change===null
+ if(change===null)return
+ delta.textContent=(change>=0?'+':'')+change
+ delta.classList.toggle('loss',change<0)
+}
+showTrophies()
 function stop(){
  if(!playing)return
  playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
- const finished=matchOver(state)
+ const change=trophyChange(state)
+ const finished=change!==null
+ if(finished){
+  trophies+=change
+  try{localStorage.setItem(trophyKey,String(trophies))}catch{}
+ }
+ showTrophies(change)
  $('#home').hidden=!finished
  $('#placement').hidden=!finished||state.mode!=='solo'
  if(!$('#placement').hidden)$('#placement').textContent=`#${state.stats.place} / ${state.players.length}`
@@ -228,6 +250,7 @@ onkeydown=e=>{
 }
 onkeyup=e=>keys.delete(e.code)
 $('#home').onclick=()=>{
+ showTrophies()
  document.body.classList.add('intro')
  $('h1').replaceWith(title.cloneNode(true))
  $('#home').hidden=true
@@ -283,7 +306,7 @@ $('#play').onclick=()=>{
   models=modelsFor(state)
  }
  const solo=state.mode==='solo'
- $('#arena').textContent=solo?'SOLO':'RELAY BAY'
+ $('#arena').textContent=solo?'SOLO':state.mode==='hunt'?'WORSTJESJACHT • '+huntGoal:'RELAY BAY'
  document.querySelectorAll('header b').forEach(el=>el.hidden=solo)
  const scale=fieldScale(state.mode)
  field.scale.set(scale,1,scale)
@@ -339,8 +362,8 @@ function frame(now){
  state.shots.forEach((s,i)=>{
   const {food,trail}=balls[i]??=round()
   food.visible=true
-  food.scale.setScalar(s.charged ? .9 : .54)
-  food.position.set(s.x,.4,s.z)
+  food.scale.setScalar(sausageScale*(s.charged ? .9 : .54))
+  food.position.set(s.x,.2,s.z)
   food.rotation.y=Math.atan2(-s.dz,s.dx)
   trail.material=materials.get(colors[s.team])
  })
@@ -350,8 +373,19 @@ function frame(now){
   const alive=players.filter(p=>!p.dead).length
   $('small').textContent=alive+' LEFT'+(concealed(me)&&!me.dead?' • HIDDEN':'')
  }else{
-  document.querySelectorAll('b').forEach((el,i)=>el.textContent=state.mode==='ko'?score[i]:Math.floor(score[i]/HZ))
- $('small').textContent=players[0].dead?'RETURN IN '+Math.ceil(players[0].dead/HZ):concealed(me)?'HIDDEN • '+['CONTESTED','NEUTRAL','BLUE','CORAL'][owner+2]:state.mode==='ko'?'FIRST TO '+koGoal+' KOs':['CONTESTED','HOLD FOR 30s','BLUE CONTROL','CORAL CONTROL'][owner+2]
+  document.querySelectorAll('header b').forEach((el,i)=>el.textContent=state.mode==='control'?Math.floor(score[i]/HZ):score[i])
+  const status=$('small')
+  if(me.dead)status.textContent='RETURN IN '+Math.ceil(me.dead/HZ)
+  else if(state.mode==='hunt'){
+   const seconds=Math.ceil((eatInterval-state.tick%eatInterval)/HZ)
+   const distance=q=>Math.hypot(q.x-me.x,q.z-me.z)
+   const nearest=state.packs.reduce((a,b)=>!a||distance(b)<distance(a)?b:a,null)
+   const arrow=nearest?'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(nearest.z-me.z,nearest.x-me.x)*4/Math.PI)+8)%8]:''
+   status.textContent=arrow+' 🌭 • '+me.carried+' OP ZAK • ETEN IN '+seconds+'s'
+  }else{
+   const objective=state.mode==='ko'?'FIRST TO '+koGoal+' KOs':['CONTESTED','HOLD FOR 30s','BLUE CONTROL','CORAL CONTROL'][owner+2]
+   status.textContent=(concealed(me)?'HIDDEN • ':'')+objective
+  }
  }
  renderer.render(scene,camera)
  requestAnimationFrame(frame)

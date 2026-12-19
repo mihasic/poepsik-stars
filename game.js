@@ -1,31 +1,33 @@
 export const HZ=60, goal=30*HZ, radius=2.6
-export const halfWidth=20, halfDepth=13, fighterRadius=.34
-export const fieldScale=mode=>mode==='solo'?2:1
+export const halfWidth=20, halfDepth=13, fighterRadius=.17
+export const fieldScale=mode=>mode==='solo'||mode==='hunt'?2:1
 export const bushes=[
  [-10,1,4,3],[10,-1,4,3],[-5,-4,4,2],[5,4,4,2],
  [-2,3.7,2,2],[2,-3.7,2,2],[-14,-6,5,3],[14,6,5,3],
  [-9,8,4,3],[9,-8,4,3],[0,-9,5,2],[0,9,5,2]
 ]
 export function concealed(p){
- return !p.reveal && (p.solo?soloBushes:bushes).some(([x,z,w,h])=>Math.abs(p.x-x)<=w/2&&Math.abs(p.z-z)<=h/2)
+ return !p.reveal && fieldFor(p.mode).bushes.some(([x,z,w,h])=>Math.abs(p.x-x)<=w/2&&Math.abs(p.z-z)<=h/2)
 }
 export function visibleTo(viewer,p){
  return !p.dead && (viewer.team===p.team || !concealed(p) ||
   (!viewer.dead && Math.hypot(viewer.x-p.x,viewer.z-p.z)<=2))
 }
 export const walls=[[-6,-2,4,1],[6,2,4,1],[-4,3,1,3],[4,-3,1,3],[-1,-5,2,1],[1,5,2,1],[-13,5,1,5],[13,-5,1,5],[-10,-6,1,4],[10,6,1,4],[-5,8,4,1],[5,-8,4,1],[-16,-3,3,1],[16,3,3,1]]
-const enlarge=items=>items.map(rect=>rect.map(n=>n*fieldScale('solo')))
-const soloBushes=enlarge(bushes)
-const soloWalls=enlarge(walls)
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const length=Math.hypot
 export const superGoal=5
-function spawn(id){
+function spawn(id,mode){
  const maxHp=10
  const sign=id%2?1:-1
- return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,streak:0,charge:0,power:1,vx:0,vz:0,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
+ const scale=fieldScale(mode)
+ return {id,mode,team:id%2,x:sign*scale*(id<2?15:16),z:sign*scale*(id<2?-1:2.5),ammo:maxAmmo,streak:0,charge:0,power:1,carried:0,vx:0,vz:0,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
 }
-export const maxPacks=4
+export const huntGoal=30,eatInterval=10*HZ,maxPacks=10
+function eat(p,count){
+ if(p.power===1){p.maxHp+=5;p.hp+=5}
+ p.power*=2**count
+}
 const maxAmmo=3
 // Keep randomness in match state so snapshots replay the same drops.
 function random(s){
@@ -42,20 +44,25 @@ function drop(s){
   }
  }
  if(sites.length)s.packs.push(sites[Math.floor(random(s)*sites.length)])
- s.nextDrop=s.tick+Math.round(HZ*(4+random(s)*2))
+ s.nextDrop=s.tick+(s.mode==='hunt'?HZ:Math.round(HZ*(4+random(s)*2)))
 }
 export const koGoal=5
 const soloStarts=[[-17,0],[-15,-10],[-5,-10],[5,-11],[15,-10],[17,0],[15,10],[5,10],[-5,11],[-15,10]]
 export function matchOver(s){
  return s.winner>=0 || (s.mode==='solo' && !!s.players[0].dead)
 }
+export function trophyChange(s){
+ if(!matchOver(s))return null
+ if(s.mode==='solo')return (6-s.stats.place)*2
+ return s.winner===s.players[0].team?5:-2
+}
 export function create(seed=Math.floor(Math.random()*2**32),mode='control'){
  const scale=fieldScale(mode)
  const players=mode==='solo'
-  ? soloStarts.map(([x,z],id)=>({...spawn(id),team:id,solo:true,x:x*scale,z:z*scale,dx:-Math.sign(x)}))
-  : [0,1,2,3].map(spawn)
+  ? soloStarts.map(([x,z],id)=>({...spawn(id,mode),team:id,x:x*scale,z:z*scale,dx:-Math.sign(x)}))
+  : [0,1,2,3].map(id=>spawn(id,mode))
  const s={seed,mode,packs:[],tick:0,players,stats:{kills:0,deaths:0},shots:[],score:[0,0],owner:-1,winner:-1}
- for(let i=0;i<3;i++)drop(s)
+ for(let i=0;i<(mode==='hunt'?maxPacks:3);i++)drop(s)
  return s
 }
 function overlap(p,[x,z,w,h]){
@@ -98,11 +105,19 @@ function navigation(walls){
  }
  return {steer,clear}
 }
-const standardNav=navigation(walls),soloNav=navigation(soloWalls)
+function layout(scale){
+ const resize=items=>items.map(rect=>rect.map(n=>n*scale))
+ const obstacles=resize(walls)
+ return {walls:obstacles,bushes:resize(bushes),...navigation(obstacles)}
+}
+const fields={1:layout(1),2:layout(2)}
+const fieldFor=mode=>fields[fieldScale(mode)]
+export const sausageScale=.5
+const shotRadius=.13*sausageScale,pickupRadius=.85*sausageScale
 const shotSpeed=7.5/HZ,shotLife=10/shotSpeed
 function blocked(mode,point){
- const obstacles=mode==='solo'?soloWalls:walls
- return obstacles.some(w=>length(...overlap(point,w))<.13)
+ const obstacles=fieldFor(mode).walls
+ return obstacles.some(w=>length(...overlap(point,w))<shotRadius)
 }
 export function aimRange(mode,p,dx,dz){
  const size=length(dx,dz)
@@ -118,21 +133,40 @@ function autoAim(s,p){
  for(const q of s.players){
   if(q.team===p.team||!visibleTo(p,q))continue
   const dx=q.x-p.x,dz=q.z-p.z,d=length(dx,dz)
-  if(d>=best||d>shotLife*shotSpeed+fighterRadius+.13)continue
-  if(d>0&&aimRange(s.mode,p,dx,dz)+fighterRadius+.13<d)continue
+  if(d>=best||d>shotLife*shotSpeed+fighterRadius+shotRadius)continue
+  if(d>0&&aimRange(s.mode,p,dx,dz)+fighterRadius+shotRadius<d)continue
   nearest=d?{dx,dz}:{dx:p.dx,dz:p.dz}
   best=d
  }
  return nearest
 }
+function botTarget(s,p,distance,clear){
+ const me=s.players[0]
+ const soloBot=s.mode==='solo'&&p.id!==0
+ const opponents=s.players.filter(q=>q.team!==p.team&&visibleTo(p,q))
+  .sort((a,b)=>distance(a)-distance(b))
+ if(!soloBot)return opponents[0]
+ const rivals=opponents.filter(q=>q.id!==0)
+ if(!visibleTo(p,me))return rivals[0]
+ // Only two bots can seek the player. A nearby fight takes priority over searching.
+ const gap=q=>length(q.x-me.x,q.z-me.z)
+ const seekers=s.players.filter(q=>q.id!==0&&!q.dead&&visibleTo(q,me))
+  .sort((a,b)=>gap(a)-gap(b)||a.id-b.id).slice(0,2)
+ const seeking=seekers.includes(p)
+ const inRange=q=>distance(q)<=10&&clear(p,q,shotRadius)
+ const rival=rivals.find(inRange)
+ if(!seeking)return rival??rivals[0]
+ if(rival&&(!inRange(me)||distance(rival)<=distance(me)))return rival
+ return me
+}
 export function bot(s,p){
  if(p.dead)return {}
- const {steer,clear}=s.mode==='solo'?soloNav:standardNav
+ const {steer,clear}=fieldFor(s.mode)
  const distance=q=>length(q.x-p.x,q.z-p.z)
- const target=s.players.filter(q=>q.team!==p.team&&visibleTo(p,q)).sort((a,b)=>distance(a)-distance(b))[0]
+ const target=botTarget(s,p,distance,clear)
  const t=s.tick/90+p.id*2
  let destination=s.mode==='solo'&&target ? target : {x:1.55*Math.cos(t),z:1.55*Math.sin(t)}
- if(p.power===1&&p.hp<=3&&s.packs.length){
+ if(s.packs.length&&(s.mode==='hunt'||(p.power===1&&p.hp<=3))){
   destination=s.packs.slice().sort((a,b)=>distance(a)-distance(b))[0]
  }
  const move=dodge(s,p,clear)??steer(p,destination)
@@ -147,18 +181,24 @@ export function bot(s,p){
  }
  const dx=aim.x-p.x,dz=aim.z-p.z
  const error=.04*Math.sin(t*4)
- return {...move,dx:dx-error*dz,dz:dz+error*dx,fire:ticks<=shotLife&&clear(p,aim,.13)}
+ return {...move,dx:dx-error*dz,dz:dz+error*dx,fire:ticks<=shotLife&&clear(p,aim,shotRadius)}
+}
+
+// One repeatable reaction per bot and shot, independent of the pickup RNG.
+function reacts(p,b){
+ const roll=(Math.imul(b.reactionSeed+p.id*7919,2654435761)>>>0)/2**32
+ return roll<.55&&shotLife-b.life>=15+Math.floor(roll*12)
 }
 
 function dodge(s,p,clear){
  let move,nearest=2
  const scale=fieldScale(s.mode)
  for(const b of s.shots){
-  if(b.team===p.team||shotLife-b.life<14)continue
+  if(b.team===p.team||!reacts(p,b))continue
   const x=p.x-b.x,z=p.z-b.z
   const along=x*b.dx+z*b.dz,side=z*b.dx-x*b.dz
   if(along<=0||along>=nearest||along>b.life*shotSpeed||Math.abs(side)>.65)continue
-  if(!clear(b,p,.13))continue
+  if(!clear(b,p,shotRadius))continue
   const away=Math.sign(side)||1
   for(const sign of [away,-away]){
    const dx=-b.dz*sign,dz=b.dx*sign
@@ -176,13 +216,14 @@ export function step(s,inputs){
  if(s.winner>=0)return
  const scale=fieldScale(s.mode)
  const boundaryX=halfWidth*scale,boundaryZ=halfDepth*scale
- const obstacles=s.mode==='solo'?soloWalls:walls
+ const obstacles=fieldFor(s.mode).walls
  s.tick++
- if(s.packs.length<maxPacks&&s.tick>=s.nextDrop)drop(s)
+ const hunt=s.mode==='hunt'
+ if(s.packs.length<(hunt?maxPacks:4)&&s.tick>=s.nextDrop)drop(s)
  for(const p of s.players){
   if(s.mode==='solo'&&p.dead)continue
   if(s.tick%HZ===0&&p.ammo<maxAmmo)p.ammo++
-  if(p.dead){if(!--p.dead)Object.assign(p,spawn(p.id),{ammo:p.ammo});continue}
+  if(p.dead){if(!--p.dead)Object.assign(p,spawn(p.id,s.mode),{ammo:p.ammo});continue}
   const {x=0,z=0,auto=false}=inputs[p.id]||{}
   let {dx=0,dz=0,fire}=inputs[p.id]||{}
   const oldX=p.x,oldZ=p.z
@@ -195,11 +236,23 @@ export function step(s,inputs){
   }
   p.vx=p.x-oldX
   p.vz=p.z-oldZ
-  const index=s.packs.findIndex(q=>length(q.x-p.x,q.z-p.z)<.85)
+  const index=s.packs.findIndex(q=>length(q.x-p.x,q.z-p.z)<pickupRadius)
   if(index>=0){
    s.packs.splice(index,1)
-   if(p.power===1){p.maxHp+=5;p.hp+=5}
-   p.power*=2
+   if(hunt){
+    p.carried++
+    s.score[p.team]++
+   }else eat(p,1)
+  }
+  if(hunt){
+   if(s.tick%eatInterval===0&&p.carried){
+    eat(p,p.carried)
+    p.carried=0
+   }
+   if(s.score[p.team]>=huntGoal){
+    s.winner=p.team
+    return
+   }
   }
   if(auto){
    const target=autoAim(s,p)
@@ -219,14 +272,15 @@ export function step(s,inputs){
    const {x,z,dx,dz,team}=p
    const charged=p.charge>=superGoal
    if(charged)p.charge=0
-   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife,charged,damage:(charged?5:1)*p.power})
+   const reactionSeed=s.seed+Math.imul(s.tick,1664525)+p.id
+   s.shots.push({x,z,dx,dz,team,reactionSeed,shooter:p.id,life:shotLife,charged,damage:(charged?5:1)*p.power})
   }
  }
  s.shots=s.shots.filter(b=>{
   if(s.mode==='solo'&&s.winner>=0)return false
   b.x+=b.dx*shotSpeed;b.z+=b.dz*shotSpeed
   if(blocked(s.mode,b))return false
-  const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+.13)
+  const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+shotRadius)
   if(p){
    const far=shotLife-b.life+1>=shotLife/2
    p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
@@ -239,6 +293,7 @@ export function step(s,inputs){
      if(!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
     }
     if(p.id===0)s.stats.deaths++
+    p.carried=0
     p.dead=s.mode==='solo'?1:150
     if(s.mode==='solo'){
      const alive=s.players.filter(q=>!q.dead)
@@ -256,7 +311,7 @@ export function step(s,inputs){
   return --b.life>0
  })
  if(s.mode!=='control')return
- const teams=new Set(s.players.filter(p=>!p.dead&&length(p.x,p.z)<=radius).map(p=>p.team))
+ const teams=new Set(s.players.filter(p=>!p.dead&&length(p.x,p.z)<=radius*scale).map(p=>p.team))
  s.owner=teams.size===1?[...teams][0]:teams.size?-2:-1
  if(s.owner>=0&&++s.score[s.owner]>=goal)s.winner=s.owner
 }

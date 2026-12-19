@@ -96,7 +96,7 @@ export function hero(p,scene,mesh,team){
  oval(root,ink,0,2.77,-.65,.76,.045,.135)
  const bar=oval(root,team,0,2.82,-.65,.69,.04,.09)
  if(!p.id)mesh(root,new T.ConeGeometry(.21,.32,4),0xffcf19,0,3.16,-.65).rotation.z=Math.PI
- root.scale.setScalar(.68)
+ root.scale.setScalar(.34)
  let previousX=p.x,previousZ=p.z,phase=0
  return function update(player,tick,visible){
   root.visible=visible

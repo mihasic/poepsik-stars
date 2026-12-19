@@ -57,7 +57,7 @@ body:not(.intro) #modes{display:none}
  <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
  <label><input type="radio" name="mode" value="solo"><span>Solo</span></label>
 </div>
-<p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>+1 shot per second • Sausage +1 HP</p>
+<p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>Sausage +5 HP &amp; 2× damage • Long range 2×<br>5 hits charge your next shot for 5× damage</p>
 <div id="placement" hidden></div>
 <div id="stats" hidden>
  <div>YOUR KOs<strong id="kills">0</strong></div>
@@ -82,6 +82,7 @@ body:has(#controls:not([hidden])) footer{display:none}
 <button id="pause" aria-label="Pause" hidden style="position:fixed;right:max(2%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">Ⅱ</button>
 <div id="fs-tip" hidden style="position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:#102840f2;border:2px solid #347ba2;border-radius:14px;padding:10px 16px;font-size:13px;max-width:90vw;text-align:center;z-index:30;box-shadow:0 6px 20px #0006">For fullscreen on iPhone, tap Share → Add to Home Screen</div>
 <style>
+#superHit{position:fixed;top:15%;width:100%;text-align:center;color:#ffdc54;font:bold 32px system-ui;text-shadow:0 3px 4px #081e35;pointer-events:none;z-index:5}
 #ammo,footer{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#102840ed;border-radius:12px;padding:5px 12px}
 #ammo{bottom:calc(3% + 32px);color:#ffdc54;letter-spacing:1px;font-size:15px;box-shadow:0 3px #081e35;pointer-events:none}
 footer{font-size:clamp(10px,2.6vw,13px)}
@@ -91,4 +92,5 @@ footer{font-size:clamp(10px,2.6vw,13px)}
  <div id="move" class="stick" data-label="MOVE"><i></i></div>
  <div id="fire" class="stick" data-label="AIM"><i></i></div>
 </div>
+<div id="superHit" hidden>super hit!</div>
 <div id="ammo" hidden></div>

@@ -14,7 +14,7 @@ This is the living record of what players should experience. Update it alongside
 - Use smaller fighters on a larger scrolling map. Follow the controlled fighter and let players hide from opponents in bushes.
 
 - Dress each monkey fighter in a cat costume with pointed ears. Keep the upright stance, visible limbs and distinct features while keeping the teams easy to recognize.
-- Every fighter, including bots, starts with three shots. Every second of match time adds one round to each fighter’s supply, including during respawn. Ammo has no upper limit. Each sausage pickup restores one point of health, up to the fighter’s maximum.
+- Every fighter, including bots, starts with three shots. Every second of match time adds one round to each fighter’s supply, including during respawn. Ammo caps at three. The first sausage per life adds five current and maximum HP and doubles shot damage until elimination.
 
 ## Provisional first playtest — Relay Bay
 
@@ -26,9 +26,9 @@ Try one shared objective to see whether players can read a fight, use cover and 
 - Display both totals and distinguish neutral, contested and controlled states. At 30 cumulative seconds freeze the result, announce victory or defeat and offer a fresh match.
 - The arena spans 40 by 26 units. The ring radius is 2.6. Fourteen solid barriers block movement and shots. Fighters can pass through each other. Movement speed is 5 units per second.
 - Walk through bushes to hide from opposing fighters. Allies remain visible. Rivals within two units can spot a concealed fighter. Shooting exposes the shooter for one second. Projectiles travel through bushes and can hit hidden fighters. Bots follow the same visibility rules as the player. The HUD marks concealment.
-- The player has five health. All bots have three so the opening three shots can eliminate a bot. A direct hit removes one. Shots travel 15 units per second up to 10 units and ignore allies. Allow about 3.5 shots per second for the player and 1.9 for bots to give beginners room to react.
-- Plain curved sausages mark health pickups. Fired rounds look like smaller sausages with team-colored trails. Fighters at full health leave pickups in place. Each shot costs one round, even on a miss. Respawning preserves ammo. The HUD shows the exact number of shots available.
-- Three sausages start at random sites. While fewer than four remain, new sausages appear at open sites at random intervals of four to six seconds. Bots with one health left seek the nearest sausage before returning to the fight.
+- Everyone starts with ten HP. A hit deals one damage, doubled after five units of travel. Five hits automatically upgrade the next shot to five times damage. A super hit displays “super hit!” for the player and refunds half the charge. A miss spends the charge. All damage multipliers stack. Shots travel 15 units per second up to 10 units and ignore allies. Allow about 3.5 shots per second for the player and 1.9 for bots to give beginners room to react.
+- Plain curved sausages mark health pickups. Fired rounds look like smaller sausages with team-colored trails. Already boosted fighters leave pickups in place. Each shot costs one round, even on a miss. Respawning preserves ammo. The HUD shows the exact number of shots available.
+- Three sausages start at random sites. While fewer than four remain, new sausages appear at open sites at random intervals of four to six seconds. Unboosted bots with three or fewer HP seek the nearest sausage before returning to the fight.
 - The monkeys have round ears, pale muzzles and curled tails. Their team-colored cat suits have pointed hood ears, white paws and bell collars. Stripes, a bow, spots and a crest distinguish the four hoods. These differences are cosmetic. Sand paths and grass are equally traversable. Dark green foliage marks concealment and raised purple stone marks solid cover.
 - Show remaining health. At zero, remove the fighter from combat and scoring for 2.5 seconds, then return them at full health near their team's edge. Show the player's respawn countdown.
 - Pause with Escape or the on-screen button and resume on request. Pause when the window loses focus.

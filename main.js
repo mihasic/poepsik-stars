@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,aimRange,fieldScale,matchOver,step,bot,koGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,aimRange,fieldScale,matchOver,step,bot,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -292,6 +292,7 @@ $('#play').onclick=()=>{
  controls.hidden=!touchDevice.matches
  panel.hidden=true;$('#pause').hidden=false;playing=true;acc=0
 }
+let lastSuperHit,hideHit
 function frame(now){
  if(playing)acc+=Math.min(.1,(now-last)/1000)*HZ
  last=now
@@ -309,7 +310,15 @@ function frame(now){
  })
  const meter=$('#ammo')
  meter.hidden=!playing
- meter.textContent='AMMO  '+me.ammo
+ const progress=me.charge>=superGoal?'READY':Math.round(100*me.charge/superGoal)+'%'
+ meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.boost?' • ×2':'')
+ if(lastSuperHit!==state.superHitUntil){
+  lastSuperHit=state.superHitUntil
+  const banner=$('#superHit')
+  clearTimeout(hideHit)
+  banner.hidden=!lastSuperHit
+  if(lastSuperHit)hideHit=setTimeout(()=>banner.hidden=true,1000)
+ }
  const scale=fieldScale(state.mode)
  const limitX=Math.max(0,halfWidth*scale-camera.right+1)
  const limitZ=Math.max(0,halfDepth*scale-camera.top*1.132+1)
@@ -322,6 +331,7 @@ function frame(now){
  state.shots.forEach((s,i)=>{
   const {food,trail}=balls[i]??=round()
   food.visible=true
+  food.scale.setScalar(s.charged ? .9 : .54)
   food.position.set(s.x,.4,s.z)
   food.rotation.y=Math.atan2(-s.dz,s.dx)
   trail.material=materials.get(colors[s.team])

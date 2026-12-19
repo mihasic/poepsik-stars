@@ -17,7 +17,7 @@ test('cover stops movement and shots',()=>{
  Object.assign(s.players[1],{x:-6,z:-4})
  for(let i=0;i<120;i++)step(s,[{z:-1,dz:-1,fire:true}])
  assert.ok(s.players[0].z>=-1.161)
- assert.equal(s.players[1].hp,3)
+ assert.equal(s.players[1].hp,10)
 })
 test('eliminated fighters return at full health',()=>{
  const s=create()
@@ -27,7 +27,7 @@ test('eliminated fighters return at full health',()=>{
  step(s,[])
  assert.equal(s.players[1].dead,150)
  for(let i=0;i<150;i++)step(s,[])
- assert.equal(s.players[1].hp,3)
+ assert.equal(s.players[1].hp,10)
  assert.equal(s.players[1].x,15)
 })
 test('bot match finishes and commands replay from JSON snapshots',()=>{
@@ -43,7 +43,7 @@ test('bot match finishes and commands replay from JSON snapshots',()=>{
  step(s,[])
  assert.deepEqual(s,replay)
 })
-test('ammo refills up to three and sausages only heal injured fighters',()=>{
+test('ammo refills up to three and one sausage boosts even a healthy fighter',()=>{
  const s=create(5),p=s.players[0]
  for(let i=0;i<HZ-1;i++)step(s,[])
  assert.equal(p.ammo,3)
@@ -52,11 +52,12 @@ test('ammo refills up to three and sausages only heal injured fighters',()=>{
  s.packs.push({x:p.x,z:p.z})
  step(s,[])
  assert.equal(p.hp,p.maxHp)
- assert.equal(s.packs.length,4)
+ assert.equal(p.hp,15)
+ s.packs.push({x:p.x,z:p.z})
  p.hp-=2
  step(s,[])
- assert.equal(p.hp,p.maxHp-1)
- assert.equal(s.packs.length,3)
+ assert.equal(p.hp,p.maxHp-2)
+ assert.equal(s.packs.length,4)
  assert.equal(p.ammo,3)
 })
 
@@ -200,4 +201,48 @@ test('auto aim saves ammo when nobody is in range',()=>{
   assert.equal(s.players[0].ammo,3)
   assert.equal(s.shots.length,0)
  }
+})
+
+function duel(distance=1){
+ const s=create(42,'ko')
+ s.packs=[]
+ Object.assign(s.players[0],{x:-6,z:0})
+ Object.assign(s.players[1],{x:-6+distance,z:0})
+ return s
+}
+function shoot(s,dx=1){
+ step(s,[{dx,fire:true}])
+ for(let i=1;i<HZ;i++)step(s,[])
+}
+test('five hits load the next attack and a super hit refunds half',()=>{
+ const s=duel(),[me,target]=s.players
+ for(let i=0;i<5;i++)shoot(s)
+ assert.equal(target.hp,5)
+ assert.equal(me.charge,5)
+ shoot(s)
+ assert.equal(target.hp,0)
+ assert.equal(me.charge,2.5)
+ assert.ok(s.superHitUntil>s.tick)
+})
+test('a missed super is spent and the next attack is normal',()=>{
+ const s=duel(),[me,target]=s.players
+ me.charge=5
+ shoot(s,-1)
+ assert.equal(me.charge,0)
+ assert.equal(s.superHitUntil,undefined)
+ shoot(s)
+ assert.equal(target.hp,9)
+})
+test('range and sausage bonuses multiply damage but each hit counts once',()=>{
+ const s=duel(7),[me,target]=s.players
+ shoot(s)
+ assert.equal(target.hp,8)
+ s.packs.push({x:me.x,z:me.z})
+ shoot(s)
+ assert.equal(target.hp,4)
+ assert.equal(me.charge,2)
+ me.charge=5
+ shoot(s)
+ assert.equal(target.hp,0)
+ assert.equal(s.score[0],1)
 })

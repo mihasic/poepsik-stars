@@ -19,10 +19,11 @@ const soloBushes=enlarge(bushes)
 const soloWalls=enlarge(walls)
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const length=Math.hypot
+export const superGoal=5
 function spawn(id){
- const maxHp=id===0?5:3
+ const maxHp=10
  const sign=id%2?1:-1
- return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
+ return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,charge:0,boost:false,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
 }
 export const maxPacks=4
 const maxAmmo=3
@@ -128,7 +129,7 @@ export function bot(s,p){
  if(p.dead)return {}
  const {steer,clear}=s.mode==='solo'?soloNav:standardNav
  const distance=q=>length(q.x-p.x,q.z-p.z)
- if(p.hp===1&&s.packs.length){
+ if(!p.boost&&p.hp<=3&&s.packs.length){
   const pack=s.packs.slice().sort((a,b)=>distance(a)-distance(b))[0]
   return {...steer(p,pack),dx:pack.x-p.x,dz:pack.z-p.z}
  }
@@ -163,7 +164,12 @@ export function step(s,inputs){
    if(d&&d<fighterRadius){p.x+=u*(fighterRadius/d-1);p.z+=v*(fighterRadius/d-1)}
   }
   const index=s.packs.findIndex(q=>length(q.x-p.x,q.z-p.z)<.85)
-  if(index>=0&&p.hp<p.maxHp){s.packs.splice(index,1);p.hp++}
+  if(index>=0&&!p.boost){
+   s.packs.splice(index,1)
+   p.boost=true
+   p.maxHp+=5
+   p.hp+=5
+  }
   if(auto){
    const target=autoAim(s,p)
    fire=!!target
@@ -180,7 +186,9 @@ export function step(s,inputs){
    p.reveal=HZ
    p.cool=p.id?31:17
    const {x,z,dx,dz,team}=p
-   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife})
+   const charged=p.charge>=superGoal
+   if(charged)p.charge=0
+   s.shots.push({x,z,dx,dz,team,shooter:p.id,life:shotLife,charged,damage:(charged?5:1)*(p.boost?2:1)})
   }
  }
  s.shots=s.shots.filter(b=>{
@@ -189,7 +197,12 @@ export function step(s,inputs){
   if(blocked(s.mode,b))return false
   const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+.13)
   if(p){
-   if(!--p.hp){
+   const far=shotLife-b.life+1>=shotLife/2
+   p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
+   const shooter=s.players[b.shooter]
+   shooter.charge=Math.min(superGoal,shooter.charge+(b.charged?superGoal/2:1))
+   if(b.charged&&b.shooter===0)s.superHitUntil=s.tick+HZ
+   if(!p.hp){
     if(b.shooter===0)s.stats.kills++
     if(p.id===0)s.stats.deaths++
     p.dead=s.mode==='solo'?1:150

@@ -16,7 +16,7 @@ function joint(parent,x,y,z){
 }
 
 export function hero(p,scene,mesh,team){
- const {face,fur,accent}=profiles[p.id]
+ const {face,fur,accent}=profiles[p.id%profiles.length]
  const root=joint(scene,0,0,0),body=joint(root,0,0,0)
  const torso=joint(body,0,.8,0)
  const head=joint(torso,0,.76,0)

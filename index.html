@@ -16,6 +16,11 @@ footer{bottom:3%;font-size:13px;text-shadow:0 2px #092639}
 aside{top:50%;transform:translate(-50%,-50%);background:#102840ee;padding:24px 36px;border-radius:24px;box-shadow:0 7px #081e35}
 h1{margin:0;font:italic 1000 clamp(24px,5vw,46px) system-ui;letter-spacing:-2px;text-shadow:0 4px #071a30}
 button{cursor:pointer;background:#ffdc54;color:#18273e;font:inherit;border:none;border-radius:12px;padding:12px 32px;box-shadow:0 4px #dd9323}
+#placement{margin-top:6px;color:#ffdc54;font-size:20px}
+#stats:not([hidden]){display:flex;gap:8px;margin:14px 0}
+#stats div{flex:1;background:#081e35;border-radius:12px;padding:8px;color:#bdeaff;font-size:12px}
+#stats strong{display:block;font-size:25px;color:#ffdc54}
+#stats #deaths{color:#ff8493}
 #home{background:#087fe3;color:white;box-shadow:0 4px #055293}
 aside button{padding-inline:16px}
 button:active{transform:translateY(3px)}
@@ -30,7 +35,7 @@ button:active{transform:translateY(3px)}
 body:not(.intro) #modes{display:none}
 #modes label{flex:1;cursor:pointer;position:relative}
 #modes input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
-#modes span{display:block;border-radius:10px;padding:9px;color:#accbe0}
+#modes span{display:block;border-radius:10px;padding:9px 5px;color:#accbe0}
 #modes input:checked+span{background:#087fe3;color:white;box-shadow:inset 0 0 0 2px #70dcff}
 #modes input:focus-visible+span{outline:2px solid white}
 @media(max-height:450px){.intro footer{display:none}#modes{margin-top:5px}}
@@ -39,20 +44,31 @@ body:not(.intro) #modes{display:none}
 @media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro button{padding:7px}}
 </style>
 <body class="intro">
-<header><b>0</b><section>RELAY BAY<small>HOLD FOR 30s</small></section><b>0</b></header>
+<header><b>0</b><section><span id="arena">RELAY BAY</span><small>HOLD FOR 30s</small></section><b>0</b></header>
 <aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
 <div id="modes" role="radiogroup" aria-label="Game mode">
  <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
  <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
+ <label><input type="radio" name="mode" value="solo"><span>Solo</span></label>
 </div>
 <p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>+1 shot per second • Sausage +1 HP</p>
+<div id="placement" hidden></div>
+<div id="stats" hidden>
+ <div>YOUR KOs<strong id="kills">0</strong></div>
+ <div>DEATHS<strong id="deaths">0</strong></div>
+</div>
 <button id="play">Start</button>
 <button id="home" hidden>MAIN MENU</button></aside>
 <footer>WASD or arrows move • Mouse fire • Space shoot</footer>
 <script type=module src="/main.js"></script>
 <style>
-.stick{position:fixed;width:80px;height:80px;border:2px solid #fff9;border-radius:50%;background:#10284055;pointer-events:none;transform:translate(-50%,-50%)}
-.stick i{display:block;margin:23px;width:30px;height:30px;background:#fffd;border-radius:50%}
+#controls{pointer-events:none}
+.stick{position:fixed;bottom:max(42px,env(safe-area-inset-bottom));width:104px;height:104px;display:grid;place-items:center;border:3px solid currentColor;border-radius:50%;background:#10284077;box-shadow:0 3px 0 #081e3580,inset 0 0 0 6px #ffffff18}
+#move{left:max(6vw,env(safe-area-inset-left));color:#69d7ff}
+#fire{right:max(6vw,env(safe-area-inset-right));color:#ff826e}
+.stick i{width:44px;height:44px;background:currentColor;border:2px solid #fffc;border-radius:50%;box-shadow:0 3px 0 #081e3577}
+.stick::after{content:attr(data-label);position:absolute;top:106%;color:white;font-size:12px;letter-spacing:1px;text-shadow:0 2px 3px #081e35}
+body:has(#controls:not([hidden])) footer{display:none}
 @media(max-width:540px){aside{padding:18px 14px;font-size:13px}footer{font-size:11px}b{padding:8px 14px}section{padding:0 12px}}
 @media(max-height:500px){aside{padding:10px 24px;font-size:12px}p{margin:6px}header{top:1%}footer{bottom:1%}}
 </style>
@@ -63,4 +79,8 @@ body:not(.intro) #modes{display:none}
 footer{font-size:clamp(10px,2.6vw,13px)}
 @media(max-height:500px){#ammo{bottom:30px;font-size:12px}footer{bottom:2px;font-size:10px}}
 </style>
+<div id="controls" hidden>
+ <div id="move" class="stick" data-label="MOVE"><i></i></div>
+ <div id="fire" class="stick" data-label="FIRE"><i></i></div>
+</div>
 <div id="ammo" hidden></div>

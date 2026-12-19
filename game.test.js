@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,step,bot,goal,HZ} from './game.js'
+import {create,matchOver,step,bot,goal,HZ} from './game.js'
 
 test('control does not stack and contesting freezes progress',()=>{
  const s=create()
@@ -43,12 +43,12 @@ test('bot match finishes and commands replay from JSON snapshots',()=>{
  step(s,[])
  assert.deepEqual(s,replay)
 })
-test('ammo stacks every second and sausages only heal injured fighters',()=>{
+test('ammo refills up to three and sausages only heal injured fighters',()=>{
  const s=create(5),p=s.players[0]
  for(let i=0;i<HZ-1;i++)step(s,[])
  assert.equal(p.ammo,3)
  step(s,[])
- assert.ok(s.players.every(q=>q.ammo===4))
+ assert.ok(s.players.every(q=>q.ammo===3))
  s.packs.push({x:p.x,z:p.z})
  step(s,[])
  assert.equal(p.hp,p.maxHp)
@@ -57,7 +57,7 @@ test('ammo stacks every second and sausages only heal injured fighters',()=>{
  step(s,[])
  assert.equal(p.hp,p.maxHp-1)
  assert.equal(s.packs.length,3)
- assert.equal(p.ammo,4)
+ assert.equal(p.ammo,3)
 })
 
 test('Team KO ignores ring control and ends on the fifth elimination',()=>{
@@ -72,5 +72,102 @@ test('Team KO ignores ring control and ends on the fifth elimination',()=>{
   assert.deepEqual(s.score,[i,0])
   assert.equal(s.winner,i===5?0:-1)
   if(i<5)for(let tick=0;tick<150;tick++)step(s,[])
+ }
+})
+
+test('solo has ten independent competitors and no respawns',()=>{
+ const s=create(42,'solo')
+ assert.equal(s.players.length,10)
+ assert.equal(new Set(s.players.map(p=>p.team)).size,10)
+ Object.assign(s.players[2],{x:-33,z:0,hp:1})
+ step(s,[{dx:1,fire:true}])
+ for(let i=0;i<180;i++)step(s,[])
+ assert.ok(s.players[2].dead)
+ assert.equal(matchOver(s),false)
+ Object.assign(s.players[4],{x:-33,z:0})
+ s.players[0].hp=1
+ step(s,{4:{dx:-1,fire:true}})
+ for(let i=0;i<3;i++)step(s,[])
+ assert.ok(s.players[0].dead)
+ assert.equal(matchOver(s),true)
+ assert.equal(s.winner,-1)
+})
+
+test('solo awards victory to the last surviving fighter',()=>{
+ const s=create(2,'solo')
+ while(s.tick<60*HZ&&s.winner<0)step(s,s.players.map(p=>bot(s,p)))
+ const survivors=s.players.filter(p=>!p.dead)
+ assert.equal(survivors.length,1)
+ assert.equal(s.winner,survivors[0].id)
+ assert.equal(matchOver(s),true)
+})
+
+test('solo doubles both field dimensions while team modes keep their bounds',()=>{
+ for(const mode of ['solo','control','ko']){
+  const s=create(42,mode)
+  const p=s.players[0]
+  Object.assign(p,{x:18,z:12})
+  for(let i=0;i<600;i++)step(s,[{x:1,z:1}])
+  assert.equal(p.x,(mode==='solo'?40:20)-.34)
+  assert.equal(p.z,(mode==='solo'?26:13)-.34)
+ }
+})
+
+test('each mode replenishes spent ammo without exceeding three',()=>{
+ for(const mode of ['solo','control','ko']){
+  const s=create(42,mode)
+  step(s,[{fire:true}])
+  assert.equal(s.players[0].ammo,2)
+  while(s.tick<HZ)step(s,[])
+  assert.equal(s.players[0].ammo,3)
+  for(let i=0;i<3*HZ;i++)step(s,[])
+  assert.ok(s.players.every(p=>p.ammo===3))
+ }
+})
+
+test('personal stats count final hits and deaths across respawns and reset each match',()=>{
+ for(const mode of ['control','ko','solo']){
+  const s=create(42,mode)
+  const [me,enemy,ally,other]=s.players
+  function eliminate(shooter,victim,x){
+   Object.assign(shooter,{x,z:0})
+   Object.assign(victim,{x:x+1,z:0,hp:1})
+   step(s,{[shooter.id]:{dx:1,fire:true}})
+   step(s,[])
+   step(s,[])
+   assert.ok(victim.dead)
+  }
+  eliminate(ally,other,1)
+  assert.deepEqual(s.stats,{kills:0,deaths:0})
+  eliminate(me,enemy,-3)
+  assert.deepEqual(s.stats,{kills:1,deaths:0})
+  for(let i=0;i<150;i++)step(s,[])
+  const rival=mode==='solo'?s.players[4]:enemy
+  eliminate(rival,me,-3)
+  assert.equal(s.stats.kills,1)
+  assert.equal(s.stats.deaths,1)
+  if(mode==='solo')assert.equal(s.stats.place,8)
+  else assert.equal(s.stats.place,undefined)
+  if(mode!=='solo'){
+   for(let i=0;i<150;i++)step(s,[])
+   eliminate(me,enemy,-3)
+   assert.deepEqual(s.stats,{kills:2,deaths:1})
+  }
+  assert.deepEqual(create(42,mode).stats,{kills:0,deaths:0})
+ }
+})
+
+test('solo placement runs from tenth to first and stays fixed after elimination',()=>{
+ for(let place=1;place<=10;place++){
+  const s=create(42,'solo')
+  for(const p of s.players.slice(Math.max(2,place)))p.dead=1
+  const victim=place===1?1:0
+  Object.assign(s.players[victim],{x:1,z:0,hp:1})
+  Object.assign(s.players[1-victim],{x:0,z:0})
+  step(s,{[1-victim]:{dx:1,fire:true}})
+  step(s,[])
+  step(s,[])
+  assert.equal(matchOver(s),true)
+  assert.equal(s.stats.place,place)
  }
 })

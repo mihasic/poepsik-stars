@@ -51,10 +51,10 @@ const soloStarts=[[-17,0],[-15,-10],[-5,-10],[5,-11],[15,-10],[17,0],[15,10],[5,
 export function matchOver(s){
  return s.winner>=0 || (s.mode==='solo' && !!s.players[0].dead)
 }
-export function trophyChange(s){
+export function trophyChange(s,total=Infinity){
  if(!matchOver(s))return null
- if(s.mode==='solo')return (6-s.stats.place)*2
- return s.winner===s.players[0].team?5:-2
+ const reward=s.mode==='solo'?(6-s.stats.place)*2:(s.winner===s.players[0].team?5:-2)
+ return reward < -total ? 0-total : reward
 }
 export function create(seed=Math.floor(Math.random()*2**32),mode='control'){
  const scale=fieldScale(mode)

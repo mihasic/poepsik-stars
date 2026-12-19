@@ -206,7 +206,8 @@ const trophyKey='poepsik-stars.trophies'
 let trophies=0
 try{
  const saved=Number(localStorage.getItem(trophyKey))
- if(Number.isSafeInteger(saved))trophies=saved
+ if(Number.isSafeInteger(saved))trophies=Math.max(0,saved)
+ if(saved<0)localStorage.setItem(trophyKey,'0')
 }catch{} // Keep playing with an in-memory total when storage is disabled.
 function showTrophies(change=null){
  $('#trophyTotal').textContent=trophies
@@ -220,7 +221,7 @@ showTrophies()
 function stop(){
  if(!playing)return
  playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
- const change=trophyChange(state)
+ const change=trophyChange(state,trophies)
  const finished=change!==null
  if(finished){
   trophies+=change

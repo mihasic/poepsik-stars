@@ -483,3 +483,16 @@ test('team trophies reward wins and deduct losses only for finished matches',()=
  }
  assert.equal(trophyChange(create(42,'solo')),null)
 })
+
+test('losses cannot deduct more trophies than the current total',()=>{
+ const team=create(42,'ko')
+ team.winner=1
+ assert.equal(trophyChange(team,0),0)
+ assert.equal(trophyChange(team,1),-1)
+ assert.equal(trophyChange(team,5),-2)
+ const solo=create(42,'solo')
+ solo.players[0].dead=1
+ solo.stats.place=10
+ assert.equal(trophyChange(solo,3),-3)
+ assert.equal(trophyChange(solo,0),0)
+})

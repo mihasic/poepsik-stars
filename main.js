@@ -122,7 +122,7 @@ const keyboardHint='WASD / arrows move • Mouse fire • Space auto-aim'
 const touchHint='Left: move • Right: tap to auto-fire or drag and release'
 $('footer').textContent=touchDevice.matches?touchHint:keyboardHint
 onpointerdown=e=>{
- if(!playing||e.target===$('#pause'))return
+ if(!playing||e.target.closest?.('#pause,#fs'))return
  if(e.pointerType==='mouse'){
   if(e.button===0)firing=true
   $('footer').textContent=keyboardHint
@@ -237,7 +237,47 @@ $('#home').onclick=()=>{
  $('#play').textContent='Start'
  $('#play').focus()
 }
+const fsBtn=$('#fs'),fsTip=$('#fs-tip')
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+const fsSupported=()=>Boolean(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)
+const isFullscreen=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement)
+let userExitedFs=false,fsTipTimer=null
+function syncFsBtn(){
+ if(isStandalone()){fsBtn.hidden=true;return}
+ fsBtn.hidden=!fsSupported()&&!touchDevice.matches
+ const active=isFullscreen()
+ fsBtn.textContent=active?'⤡':'⛶'
+ fsBtn.setAttribute('aria-label',active?'Exit fullscreen':'Fullscreen')
+}
+async function enterFullscreen(){
+ try{
+  const el=document.documentElement
+  if(el.requestFullscreen)await el.requestFullscreen()
+  else if(el.webkitRequestFullscreen)await el.webkitRequestFullscreen()
+ }catch{}
+}
+async function toggleFullscreen(){
+ if(isFullscreen()){
+  userExitedFs=true
+  try{
+   if(document.exitFullscreen)await document.exitFullscreen()
+   else if(document.webkitExitFullscreen)await document.webkitExitFullscreen()
+  }catch{}
+ }else if(fsSupported()){
+  userExitedFs=false
+  await enterFullscreen()
+ }else{
+  fsTip.hidden=false
+  clearTimeout(fsTipTimer)
+  fsTipTimer=setTimeout(()=>fsTip.hidden=true,4500)
+ }
+}
+fsBtn.onclick=toggleFullscreen
+document.addEventListener('fullscreenchange',syncFsBtn)
+document.addEventListener('webkitfullscreenchange',syncFsBtn)
+syncFsBtn()
 $('#play').onclick=()=>{
+ if(touchDevice.matches&&fsSupported()&&!isFullscreen()&&!isStandalone()&&!userExitedFs)enterFullscreen()
  if(matchOver(state)||state.mode!==selectedMode()){
   state=create(undefined,selectedMode())
   models=modelsFor(state)

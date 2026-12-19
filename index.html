@@ -1,6 +1,12 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poepsik Stars">
+<meta name="theme-color" content="#123754">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Poepsik Stars • Relay Bay</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}
@@ -72,7 +78,9 @@ body:has(#controls:not([hidden])) footer{display:none}
 @media(max-width:540px){aside{padding:18px 14px;font-size:13px}footer{font-size:11px}b{padding:8px 14px}section{padding:0 12px}}
 @media(max-height:500px){aside{padding:10px 24px;font-size:12px}p{margin:6px}header{top:1%}footer{bottom:1%}}
 </style>
-<button id="pause" aria-label="Pause" hidden style="position:fixed;right:2%;top:3%;padding:10px 14px">Ⅱ</button>
+<button id="fs" aria-label="Fullscreen" title="Fullscreen" style="position:fixed;left:max(2%,env(safe-area-inset-left));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">⛶</button>
+<button id="pause" aria-label="Pause" hidden style="position:fixed;right:max(2%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">Ⅱ</button>
+<div id="fs-tip" hidden style="position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:#102840f2;border:2px solid #347ba2;border-radius:14px;padding:10px 16px;font-size:13px;max-width:90vw;text-align:center;z-index:30;box-shadow:0 6px 20px #0006">For fullscreen on iPhone, tap Share → Add to Home Screen</div>
 <style>
 #ammo,footer{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#102840ed;border-radius:12px;padding:5px 12px}
 #ammo{bottom:calc(3% + 32px);color:#ffdc54;letter-spacing:1px;font-size:15px;box-shadow:0 3px #081e35;pointer-events:none}

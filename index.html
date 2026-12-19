@@ -46,12 +46,15 @@ body:not(.intro) #modes{display:none}
 #modes input:focus-visible+span{outline:2px solid white}
 @media(max-height:450px){.intro footer{display:none}#modes{margin-top:5px}}
 .intro h1 span{color:#ffdc54}
+#credits{display:none}
+.intro #credits{display:block;color:#86eaff;font-size:13px;margin-top:4px}
 .intro button{width:85%;font-size:23px;text-transform:uppercase;letter-spacing:2px}
 @media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro button{padding:7px}}
 </style>
 <body class="intro">
 <header><b>0</b><section><span id="arena">RELAY BAY</span><small>HOLD FOR 30s</small></section><b>0</b></header>
 <aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
+<div id="credits">made by FunnyWorld (Atoe&amp;Misha)</div>
 <div id="modes" role="radiogroup" aria-label="Game mode">
  <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
  <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
@@ -82,7 +85,9 @@ body:has(#controls:not([hidden])) footer{display:none}
 <button id="pause" aria-label="Pause" hidden style="position:fixed;right:max(2%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">Ⅱ</button>
 <div id="fs-tip" hidden style="position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:#102840f2;border:2px solid #347ba2;border-radius:14px;padding:10px 16px;font-size:13px;max-width:90vw;text-align:center;z-index:30;box-shadow:0 6px 20px #0006">For fullscreen on iPhone, tap Share → Add to Home Screen</div>
 <style>
-#superHit{position:fixed;top:15%;width:100%;text-align:center;color:#ffdc54;font:bold 32px system-ui;text-shadow:0 3px 4px #081e35;pointer-events:none;z-index:5}
+body #duel{top:26%;font-size:clamp(38px,7vw,72px)}
+body #triple{top:38%;font-size:clamp(28px,5vw,52px)}
+#superHit,#duel,#triple{position:fixed;top:15%;width:100%;text-align:center;color:#ffdc54;font:bold 32px system-ui;text-shadow:0 3px 4px #081e35;pointer-events:none;z-index:5}
 #ammo,footer{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#102840ed;border-radius:12px;padding:5px 12px}
 #ammo{bottom:calc(3% + 32px);color:#ffdc54;letter-spacing:1px;font-size:15px;box-shadow:0 3px #081e35;pointer-events:none}
 footer{font-size:clamp(10px,2.6vw,13px)}
@@ -92,5 +97,7 @@ footer{font-size:clamp(10px,2.6vw,13px)}
  <div id="move" class="stick" data-label="MOVE"><i></i></div>
  <div id="fire" class="stick" data-label="AIM"><i></i></div>
 </div>
+<div id="triple" hidden>triple KO!</div>
+<div id="duel" hidden>1v1!</div>
 <div id="superHit" hidden>super hit!</div>
 <div id="ammo" hidden></div>

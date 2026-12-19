@@ -23,7 +23,7 @@ export const superGoal=5
 function spawn(id){
  const maxHp=10
  const sign=id%2?1:-1
- return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,charge:0,boost:false,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
+ return {id,team:id%2,x:sign*(id<2?15:16),z:sign*(id<2?-1:2.5),ammo:maxAmmo,streak:0,charge:0,boost:false,maxHp,hp:maxHp,reveal:0,dead:0,cool:0,dx:-sign,dz:0}
 }
 export const maxPacks=4
 const maxAmmo=3
@@ -99,7 +99,7 @@ function navigation(walls){
  return {steer,clear}
 }
 const standardNav=navigation(walls),soloNav=navigation(soloWalls)
-const shotSpeed=.25,shotLife=40
+const shotSpeed=7.5/HZ,shotLife=10/shotSpeed
 function blocked(mode,point){
  const obstacles=mode==='solo'?soloWalls:walls
  return obstacles.some(w=>length(...overlap(point,w))<.13)
@@ -156,7 +156,7 @@ export function step(s,inputs){
   if(p.dead){if(!--p.dead)Object.assign(p,spawn(p.id),{ammo:p.ammo});continue}
   const {x=0,z=0,auto=false}=inputs[p.id]||{}
   let {dx=0,dz=0,fire}=inputs[p.id]||{}
-  const speed=5/HZ/Math.max(1,length(x,z))
+  const speed=2.5/HZ/Math.max(1,length(x,z))
   p.x=clamp(p.x+x*speed,fighterRadius-boundaryX,boundaryX-fighterRadius)
   p.z=clamp(p.z+z*speed,fighterRadius-boundaryZ,boundaryZ-fighterRadius)
   for(const wall of obstacles){
@@ -203,12 +203,16 @@ export function step(s,inputs){
    shooter.charge=Math.min(superGoal,shooter.charge+(b.charged?superGoal/2:1))
    if(b.charged&&b.shooter===0)s.superHitUntil=s.tick+HZ
    if(!p.hp){
-    if(b.shooter===0)s.stats.kills++
+    if(b.shooter===0){
+     s.stats.kills++
+     if(!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
+    }
     if(p.id===0)s.stats.deaths++
     p.dead=s.mode==='solo'?1:150
     if(s.mode==='solo'){
      const alive=s.players.filter(q=>!q.dead)
      if(p.id===0)s.stats.place=alive.length+1
+     if(alive.length===2)s.duelUntil=s.tick+2*HZ
      if(alive.length===1){
       s.winner=alive[0].id
       if(s.winner===0)s.stats.place=1

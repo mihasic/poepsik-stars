@@ -292,7 +292,19 @@ $('#play').onclick=()=>{
  controls.hidden=!touchDevice.matches
  panel.hidden=true;$('#pause').hidden=false;playing=true;acc=0
 }
-let lastSuperHit,hideHit
+function timedBanner(selector,duration){
+ const banner=$(selector)
+ let lastEvent,timer
+ return eventTick=>{
+  if(lastEvent===eventTick)return
+  lastEvent=eventTick
+  clearTimeout(timer)
+  banner.hidden=!eventTick
+  if(eventTick)timer=setTimeout(()=>banner.hidden=true,duration)
+ }
+}
+const showSuperHit=timedBanner('#superHit',1000)
+const showTriple=timedBanner('#triple',2000)
 function frame(now){
  if(playing)acc+=Math.min(.1,(now-last)/1000)*HZ
  last=now
@@ -308,17 +320,13 @@ function frame(now){
   root.visible=!!pack
   if(pack)root.position.set(pack.x,.012*Math.sin(state.tick*.06+i),pack.z)
  })
+ $('#duel').hidden=!(playing&&state.mode==='solo'&&state.tick<state.duelUntil)
  const meter=$('#ammo')
  meter.hidden=!playing
  const progress=me.charge>=superGoal?'READY':Math.round(100*me.charge/superGoal)+'%'
  meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.boost?' • ×2':'')
- if(lastSuperHit!==state.superHitUntil){
-  lastSuperHit=state.superHitUntil
-  const banner=$('#superHit')
-  clearTimeout(hideHit)
-  banner.hidden=!lastSuperHit
-  if(lastSuperHit)hideHit=setTimeout(()=>banner.hidden=true,1000)
- }
+ showSuperHit(state.superHitUntil)
+ showTriple(state.tripleAt)
  const scale=fieldScale(state.mode)
  const limitX=Math.max(0,halfWidth*scale-camera.right+1)
  const limitZ=Math.max(0,halfDepth*scale-camera.top*1.132+1)

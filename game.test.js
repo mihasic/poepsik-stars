@@ -23,8 +23,7 @@ test('eliminated fighters return at full health',()=>{
  const s=create()
  Object.assign(s.players[1],{x:-14,z:1,hp:1})
  step(s,[{dx:1,fire:true}])
- step(s,[])
- step(s,[])
+ for(let i=0;i<4;i++)step(s,[])
  assert.equal(s.players[1].dead,150)
  for(let i=0;i<150;i++)step(s,[])
  assert.equal(s.players[1].hp,10)
@@ -68,8 +67,7 @@ test('Team KO ignores ring control and ends on the fifth elimination',()=>{
  for(let i=1;i<=5;i++){
   Object.assign(s.players[1],{x:-14,z:1,hp:1,dead:0})
   step(s,[{dx:1,fire:true}])
-  step(s,[])
-  step(s,[])
+  for(let i=0;i<4;i++)step(s,[])
   assert.deepEqual(s.score,[i,0])
   assert.equal(s.winner,i===5?0:-1)
   if(i<5)for(let tick=0;tick<150;tick++)step(s,[])
@@ -88,7 +86,7 @@ test('solo has ten independent competitors and no respawns',()=>{
  Object.assign(s.players[4],{x:-33,z:0})
  s.players[0].hp=1
  step(s,{4:{dx:-1,fire:true}})
- for(let i=0;i<3;i++)step(s,[])
+ for(let i=0;i<4;i++)step(s,[])
  assert.ok(s.players[0].dead)
  assert.equal(matchOver(s),true)
  assert.equal(s.winner,-1)
@@ -108,7 +106,7 @@ test('solo doubles both field dimensions while team modes keep their bounds',()=
   const s=create(42,mode)
   const p=s.players[0]
   Object.assign(p,{x:18,z:12})
-  for(let i=0;i<600;i++)step(s,[{x:1,z:1}])
+  for(let i=0;i<1200;i++)step(s,[{x:1,z:1}])
   assert.equal(p.x,(mode==='solo'?40:20)-.34)
   assert.equal(p.z,(mode==='solo'?26:13)-.34)
  }
@@ -134,8 +132,7 @@ test('personal stats count final hits and deaths across respawns and reset each 
    Object.assign(shooter,{x,z:0})
    Object.assign(victim,{x:x+1,z:0,hp:1})
    step(s,{[shooter.id]:{dx:1,fire:true}})
-   step(s,[])
-   step(s,[])
+   for(let i=0;i<4;i++)step(s,[])
    assert.ok(victim.dead)
   }
   eliminate(ally,other,1)
@@ -166,8 +163,7 @@ test('solo placement runs from tenth to first and stays fixed after elimination'
   Object.assign(s.players[victim],{x:1,z:0,hp:1})
   Object.assign(s.players[1-victim],{x:0,z:0})
   step(s,{[1-victim]:{dx:1,fire:true}})
-  step(s,[])
-  step(s,[])
+  for(let i=0;i<4;i++)step(s,[])
   assert.equal(matchOver(s),true)
   assert.equal(s.stats.place,place)
  }
@@ -245,4 +241,51 @@ test('range and sausage bonuses multiply damage but each hit counts once',()=>{
  shoot(s)
  assert.equal(target.hp,0)
  assert.equal(s.score[0],1)
+})
+
+test('solo announces the final two once for two seconds',()=>{
+ const s=create(42,'solo')
+ for(const p of s.players.slice(3))p.dead=1
+ Object.assign(s.players[1],{x:-33,z:0,hp:1})
+ step(s,[{dx:1,fire:true}])
+ assert.equal(s.duelUntil,undefined)
+ while(s.shots.length)step(s,[])
+ const end=s.tick+2*HZ
+ assert.equal(s.duelUntil,end)
+ for(let i=0;i<3*HZ;i++)step(s,[])
+ assert.equal(s.duelUntil,end)
+})
+
+test('triple KO triggers only on the third personal kill in one life',()=>{
+ const s=duel(),[me,enemy]=s.players
+ function kill(){
+  Object.assign(enemy,{x:-5,z:0,dead:0,hp:1})
+  shoot(s)
+ }
+ kill()
+ kill()
+ assert.equal(s.tripleAt,undefined)
+ Object.assign(enemy,{x:-5,z:0,dead:0})
+ me.hp=1
+ step(s,{1:{dx:-1,fire:true}})
+ for(let i=0;i<160;i++)step(s,[])
+ Object.assign(me,{x:-6,z:0})
+ kill()
+ kill()
+ assert.equal(s.tripleAt,undefined)
+ kill()
+ const event=s.tripleAt
+ assert.ok(event>0)
+ kill()
+ assert.equal(s.tripleAt,event)
+})
+
+test('fighters walk 2.5 units and shots travel 7.5 units per second',()=>{
+ const s=duel(9)
+ step(s,[{dx:1,fire:true}])
+ for(let i=1;i<HZ;i++)step(s,[{x:1}])
+ assert.equal(s.shots[0].x,1.5)
+ step(s,[{x:1}])
+ assert.ok(Math.abs(s.players[0].x+3.5)<1e-9)
+ assert.equal(aimRange(s.mode,s.players[0],1,0),10)
 })

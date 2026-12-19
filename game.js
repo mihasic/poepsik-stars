@@ -51,6 +51,10 @@ const soloStarts=[[-17,0],[-15,-10],[-5,-10],[5,-11],[15,-10],[17,0],[15,10],[5,
 export function matchOver(s){
  return s.winner>=0 || (s.mode==='solo' && !!s.players[0].dead)
 }
+export function trophyPath(total,claimed=0){
+ const steps=Math.max(claimed,Math.floor(total/100))
+ return {steps,coins:steps*500,earned:(steps-claimed)*500,next:(steps+1)*100}
+}
 export function trophyChange(s,total=Infinity){
  if(!matchOver(s))return null
  const reward=s.mode==='solo'?(6-s.stats.place)*2:(s.winner===s.players[0].team?5:-2)

@@ -24,6 +24,15 @@ h1{margin:0;font:italic 1000 clamp(24px,5vw,46px) system-ui;letter-spacing:-2px;
 button{cursor:pointer;background:#ffdc54;color:#18273e;font:inherit;border:none;border-radius:12px;padding:12px 32px;box-shadow:0 4px #dd9323}
 #trophies{margin:10px auto 0;width:fit-content;background:#081e35;border-radius:20px;padding:4px 14px;color:#ffdc54;font-size:17px}
 #trophyChange{margin-left:10px;color:#7bf598}
+.coin{width:28px;height:28px;vertical-align:middle;filter:drop-shadow(0 2px 1px #0006)}
+#nextReward .coin{width:23px;height:23px;margin-top:-4px}
+#wallet{border-left:1px solid #456681;padding-left:10px;margin-left:10px}
+#coinReward{color:#ffdc54;margin-top:5px}
+#path{display:none}
+.intro #path{display:block;background:#081e35;border-radius:12px;padding:9px 12px;margin-top:10px;text-align:left;font-size:13px;color:#bdeaff}
+#nextReward{float:right;color:#ffdc54}
+#pathProgress{display:block;width:100%;height:12px;accent-color:#ffcb28;margin:5px 0}
+#remaining{font-size:12px;font-weight:600}
 #winStreak{color:#ffdc54;font-size:14px;margin-top:4px}
 #trophyChange.loss{color:#ff8493}
 #placement{margin-top:6px;color:#ffdc54;font-size:20px}
@@ -59,6 +68,25 @@ body:not(.intro) #modes{display:none}
 .intro aside *{touch-action:pan-y}
 @media(max-width:440px){header section{padding:0 6px;letter-spacing:0}header b{padding:8px 12px}.intro aside{padding:12px}}
 @media(max-height:450px){.intro footer{display:none}#modes{margin-top:5px}}
+#openShop{display:none}
+.intro #play{width:55%}
+.intro #openShop{display:inline-block;width:38%;margin-left:2%;padding-inline:4px;background:#159af5;color:white;box-shadow:0 4px #0758af}
+#shop{width:min(380px,94vw);padding:24px 18px;border:3px solid #347ba2;border-radius:24px;background:linear-gradient(#16476a,#0b223e);color:white;text-align:center;box-shadow:0 8px #081e35}
+#shop::backdrop{background:#041225e8}
+#shop h2{margin:0 0 12px;font:italic 1000 36px system-ui;color:#ffdc54;text-shadow:0 4px #071a30}
+#shopBalance{padding:7px 15px;border-radius:24px;background:#081e35;color:#ffdc54}
+#shop,#shop *{touch-action:pan-y}
+#shopShelf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#shopShelf article{padding:10px 4px;background:radial-gradient(ellipse at 50% 40%,#28527c,#081e35 75%);border-radius:14px;font-size:13px;border:1px solid #4382ad}
+#shopShelf svg{display:block;width:90px;margin:6px auto}
+.silver{filter:grayscale(1) brightness(1.35) contrast(1.15) drop-shadow(0 0 5px #bdeaff80)}
+.gold{filter:grayscale(1) brightness(1.24) sepia(1) saturate(4) drop-shadow(0 0 5px #ffbd2880)}
+#shop button{width:auto;font-size:14px;padding:10px;letter-spacing:0}
+#shop button:disabled{background:#294568;color:#c1d9ef;box-shadow:none;cursor:default}
+#shopShelf button{display:block;margin:8px auto 4px;min-width:85%}
+#shopShelf .coin{width:20px;height:20px}
+#shop p{color:#bdeaff;font-size:13px}
+#shop button[data-skin=standard]{background:#148aff;color:white;box-shadow:0 4px #0758af}
 .intro h1 span{color:#ffdc54}
 #credits{display:none}
 .intro #credits{display:block;color:#86eaff;font-size:13px;margin-top:4px}
@@ -66,23 +94,7 @@ body:not(.intro) #modes{display:none}
 @media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro button{padding:7px}}
 </style>
 <body class="intro">
-<header><b>0</b><section><span id="arena">RELAY BAY</span><small>HOLD FOR 30s</small></section><b>0</b></header>
-<aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
-<div id="credits">made by FunnyWorld (Atoe&amp;Misha)</div>
-<div id="trophies" aria-live="polite">🏆 <span id="trophyTotal">0</span><span id="trophyChange" hidden></span></div>
-<div id="winStreak" hidden></div>
-<div id="modes" role="radiogroup" aria-label="Game mode">
- <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
- <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
- <label><input type="radio" name="mode" value="hunt"><span>Worstjesjacht</span></label>
- <label><input type="radio" name="mode" value="solo"><span>Solo</span></label>
-</div>
-<p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>First sausage +5 HP • Each doubles damage<br>Long range 2×<br>5 hits charge your next shot for 5× damage</p>
-<div id="placement" hidden></div>
-<div id="stats" hidden>
- <div>YOUR KOs<strong id="kills">0</strong></div>
- <svg id="streakHero" viewBox="0 0 120 156" role="img" aria-labelledby="streakTitle">
-  <title id="streakTitle">Winreeks</title>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="poepsikArt">
   <defs>
    <linearGradient id="suit" x2="0" y2="1">
     <stop stop-color="#55ccff"/><stop offset="1" stop-color="#0872df"/>
@@ -117,13 +129,47 @@ body:not(.intro) #modes{display:none}
    <ellipse cx="60" cy="111" rx="28" ry="23"/>
   </g>
   <circle cx="60" cy="86" r="5" fill="#ffcb28"/>
+</g></defs></svg>
+<header><b>0</b><section><span id="arena">RELAY BAY</span><small>HOLD FOR 30s</small></section><b>0</b></header>
+<aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
+<div id="credits">made by FunnyWorld (Atoe&amp;Misha)</div>
+<div id="trophies" aria-live="polite">🏆 <span id="trophyTotal">0</span><span id="trophyChange" hidden></span><span id="wallet"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="coins">0</span></span></div>
+<div id="coinReward" hidden aria-live="polite"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="earnedCoins"></span></div>
+<div id="path">
+ <span id="nextReward"><span id="nextMilestone"></span> 🏆 → 500 <img class="coin" src="./poepsik-coin.svg" alt="munten"></span>Trofeeënpad
+ <progress id="pathProgress" max="100" value="0" aria-label="Voortgang naar de volgende 500 munten"></progress>
+ <span id="remaining"></span>
+</div>
+<div id="winStreak" hidden></div>
+<div id="modes" role="radiogroup" aria-label="Game mode">
+ <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
+ <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
+ <label><input type="radio" name="mode" value="hunt"><span>Worstjesjacht</span></label>
+ <label><input type="radio" name="mode" value="solo"><span>Solo</span></label>
+</div>
+<p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>First sausage +5 HP • Each doubles damage<br>Long range 2×<br>5 hits charge your next shot for 5× damage</p>
+<div id="placement" hidden></div>
+<div id="stats" hidden>
+ <div>YOUR KOs<strong id="kills">0</strong></div>
+ <svg id="streakHero" viewBox="0 0 120 156" role="img" aria-labelledby="streakTitle">
+  <title id="streakTitle">Winreeks</title>
+  <use id="resultSkin" href="#poepsikArt"/>
   <text id="previousBelly" x="60" y="112" dominant-baseline="central"></text>
   <text id="belly" x="60" y="112" dominant-baseline="central"></text>
  </svg>
  <div>DEATHS<strong id="deaths">0</strong></div>
 </div>
 <button id="play">Start</button>
+<button id="openShop" aria-haspopup="dialog" aria-controls="shop">Shop</button>
 <button id="home" hidden>MAIN MENU</button></aside>
+<dialog id="shop" aria-labelledby="shopTitle">
+ <h2 id="shopTitle">SHOP</h2>
+ <span id="shopBalance"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="shopCoins">0</span></span>
+ <div id="shopShelf"></div>
+ <p id="shopStatus" aria-live="polite"></p>
+ <button data-skin="standard">Standaard</button>
+ <form method="dialog" style="display:inline"><button autofocus>Terug</button></form>
+</dialog>
 <footer>WASD or arrows move • Mouse fire • Space auto-aim</footer>
 <script type=module src="/main.js"></script>
 <style>

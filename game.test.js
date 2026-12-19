@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,aimRange,matchOver,trophyChange,trophyResult,step,bot,goal,HZ} from './game.js'
+import {create,aimRange,matchOver,trophyPath,trophyChange,trophyResult,step,bot,goal,HZ} from './game.js'
 
 test('control does not stack and contesting freezes progress',()=>{
  const s=create()
@@ -523,4 +523,17 @@ test('only Solo podium finishes continue the shared win streak',()=>{
  s.winner=0
  s.stats.place=1
  assert.deepEqual(trophyResult(s,20,11),{wins:12,bonus:10,change:20})
+})
+
+test('trophy path pays 500 per hundred, including existing trophies and overshoots',()=>{
+ assert.deepEqual(trophyPath(99),{steps:0,coins:0,earned:0,next:100})
+ assert.deepEqual(trophyPath(100),{steps:1,coins:500,earned:500,next:200})
+ assert.deepEqual(trophyPath(207,1),{steps:2,coins:1000,earned:500,next:300})
+ assert.deepEqual(trophyPath(345),{steps:3,coins:1500,earned:1500,next:400})
+})
+
+test('trophy path keeps coins after a loss and never pays twice on a repeat or reload',()=>{
+ for(const total of [0,98,100,101]){
+  assert.deepEqual(trophyPath(total,1),{steps:1,coins:500,earned:0,next:200})
+ }
 })

@@ -15,6 +15,20 @@ function joint(parent,x,y,z){
  return group
 }
 
+const metals=new Map()
+function finish(original,skin){
+ if(skin==='standard')return original
+ const base=original.color.getHex()
+ if(base===ink)return original
+ const shade=base===profiles[0].fur?'dark':base===white||base===profiles[0].face?'light':'mid'
+ const key=skin+shade
+ if(!metals.has(key)){
+  const palette=skin==='gold'?{dark:0x9b5006,mid:0xe9a414,light:0xffdd70}:{dark:0x536073,mid:0xadbed0,light:0xe8f4ff}
+  metals.set(key,new T.MeshPhongMaterial({color:palette[shade],specular:0xffffff,shininess:25}))
+ }
+ return metals.get(key)
+}
+
 export function hero(p,scene,mesh,team){
  const {face,fur,accent}=profiles[p.id%profiles.length]
  const root=joint(scene,0,0,0),body=joint(root,0,0,0)
@@ -98,7 +112,16 @@ export function hero(p,scene,mesh,team){
  if(!p.id)mesh(root,new T.ConeGeometry(.21,.32,4),0xffcf19,0,3.16,-.65).rotation.z=Math.PI
  root.scale.setScalar(.34)
  let previousX=p.x,previousZ=p.z,phase=0
- return function update(player,tick,visible){
+ const parts=[]
+ if(p.id===0)body.traverse(part=>{
+  if(part.isMesh)parts.push([part,part.material])
+ })
+ let current='standard'
+ return function update(player,tick,visible,skin='standard'){
+  if(skin!==current){
+   for(const [part,original] of parts)part.material=finish(original,skin)
+   current=skin
+  }
   root.visible=visible
   const distance=Math.hypot(player.x-previousX,player.z-previousZ)
   previousX=player.x;previousZ=player.z

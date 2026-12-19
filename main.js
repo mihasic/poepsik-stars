@@ -1,6 +1,8 @@
+import {guardPinch} from './pinch.js'
+import {prices,wardrobe,balance,equip} from './shop.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,sausageScale,aimRange,fieldScale,matchOver,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,sausageScale,aimRange,fieldScale,matchOver,trophyPath,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -110,6 +112,7 @@ function showAim(me){
  }
 }
 const controls=$('#controls')
+guardPinch(document,()=>playing)
 const touchDevice=matchMedia('(pointer:coarse)')
 function releaseStick(id){
  const stick=sticks.get(id)
@@ -204,15 +207,67 @@ modes.onchange=()=>{
 }
 const trophyKey='poepsik-stars.trophies'
 const winsKey='poepsik-stars.winStreak'
-let trophies=0,wins=0
+const pathKey='poepsik-stars.rewardedSteps'
+let trophies=0,wins=0,claimed=0
 try{
+ const savedSteps=Number(localStorage.getItem(pathKey))
+ if(Number.isSafeInteger(savedSteps)&&savedSteps>0)claimed=savedSteps
  const savedWins=Number(localStorage.getItem(winsKey))
  if(Number.isSafeInteger(savedWins)&&savedWins>0)wins=savedWins
  const saved=Number(localStorage.getItem(trophyKey))
  if(Number.isSafeInteger(saved))trophies=Math.max(0,saved)
  if(saved<0)localStorage.setItem(trophyKey,'0')
 }catch{} // Keep playing with an in-memory total when storage is disabled.
+const wardrobeKey='poepsik-stars.wardrobe'
+let skins=wardrobe()
+try{skins=wardrobe(JSON.parse(localStorage.getItem(wardrobeKey)))}catch{}
+const skinNames={standard:'Standaard',silver:'Zilveren Poepsik',gold:'Gouden Poepsik'}
+const formatCoins=n=>n.toLocaleString('nl-NL')
+for(const id of ['silver','gold']){
+ const card=document.createElement('article')
+ card.innerHTML=`${skinNames[id]}
+  <svg class="${id}" viewBox="0 0 120 156" aria-hidden="true"><use href="#poepsikArt"/></svg>
+  <img class="coin" src="./poepsik-coin.svg" alt="munten"> ${formatCoins(prices[id])}
+  <button data-skin="${id}"></button>`
+ $('#shopShelf').append(card)
+}
+function updateShop(){
+ const coins=balance(trophyPath(trophies,claimed).coins,skins)
+ $('#coins').textContent=$('#shopCoins').textContent=formatCoins(coins)
+ $('#resultSkin').setAttribute('class',skins.selected)
+ for(const button of document.querySelectorAll('[data-skin]')){
+  const id=button.dataset.skin
+  const owned=skins.owned.includes(id)
+  const active=skins.selected===id
+  button.disabled=active||(!owned&&prices[id]>coins)
+  button.textContent=id==='standard'?'Standaard':active?'Gekozen':owned?'Kies':'Koop'
+  button.setAttribute('aria-label',skinNames[id]+' • '+button.textContent)
+ }
+}
+$('#shop').addEventListener('click',event=>{
+ const id=event.target.dataset.skin
+ if(!id)return
+ const next=equip(trophyPath(trophies,claimed).coins,skins,id)
+ if(next===skins)return
+ const bought=!skins.owned.includes(id)
+ skins=next
+ updateShop()
+ $('#shopStatus').textContent=skinNames[id]+(bought?' gekocht en gekozen!':' gekozen!')
+ try{localStorage.setItem(wardrobeKey,JSON.stringify(skins))}
+ catch{$('#shopStatus').textContent+=' Alleen deze sessie.'}
+})
 function showTrophies(result=null){
+ const path=trophyPath(trophies,claimed)
+ if(path.earned){
+  claimed=path.steps
+  try{localStorage.setItem(pathKey,String(claimed))}catch{}
+ }
+ updateShop()
+ $('#coinReward').hidden=!path.earned
+ $('#earnedCoins').textContent='+'+path.earned
+ $('#nextMilestone').textContent=path.next
+ $('#remaining').textContent='Nog '+(path.next-trophies)+(path.next-trophies===1?' trofee':' trofeeën')
+ $('#pathProgress').value=Math.max(0,trophies-(path.next-100))
  const change=result?.change??null
  const streak=$('#winStreak')
  streak.hidden=!wins
@@ -319,6 +374,10 @@ fsBtn.onclick=toggleFullscreen
 document.addEventListener('fullscreenchange',syncFsBtn)
 document.addEventListener('webkitfullscreenchange',syncFsBtn)
 syncFsBtn()
+$('#openShop').onclick=()=>{
+ $('#shopStatus').textContent='Alleen het uiterlijk verandert.'
+ $('#shop').showModal()
+}
 $('#play').onclick=()=>{
  if(touchDevice.matches&&fsSupported()&&!isFullscreen()&&!isStandalone()&&!userExitedFs)enterFullscreen()
  if(matchOver(state)||state.mode!==selectedMode()){
@@ -376,7 +435,7 @@ function frame(now){
  camera.position.x=T.MathUtils.clamp(me.x,-limitX,limitX)
  camera.position.z=17+T.MathUtils.clamp(me.z,-limitZ,limitZ)
  for(const p of state.players){
-  models[p.id](p,state.tick,visibleTo(me,p))
+  models[p.id](p,state.tick,visibleTo(me,p),p.id===0?skins.selected:'standard')
  }
  balls.forEach(b=>b.food.visible=false)
  state.shots.forEach((s,i)=>{

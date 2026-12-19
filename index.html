@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<title>Poepsik Stars • Relay Bay</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#123754;color:white;font:900 15px system-ui;overflow:hidden}
+canvas{display:block}
+header,footer,aside{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+header{top:3%;display:flex;align-items:center;background:#102840;border:3px solid #082035;border-radius:20px;box-shadow:0 5px #081e35;overflow:hidden}
+b{font-size:26px;padding:10px 24px;background:#087fe3}
+b:last-child{background:#e94759}
+section{padding:0 20px;letter-spacing:1px}
+small{display:block;color:#a6c8df;font-size:11px}
+footer{bottom:3%;font-size:13px;text-shadow:0 2px #092639}
+aside{top:50%;background:#102840ee;padding:24px 36px;border-radius:24px;box-shadow:0 7px #081e35}
+h1{margin:0;font:italic 1000 clamp(24px,5vw,46px) system-ui;letter-spacing:-2px;text-shadow:0 4px #071a30}
+button{cursor:pointer;background:#ffdc54;color:#18273e;font:inherit;border:none;border-radius:12px;padding:12px 32px;box-shadow:0 4px #dd9323}
+button:active{transform:translateY(3px)}
+@media(max-height:500px){header{scale:.75;transform-origin:left top}footer{font-size:10px}}
+</style>
+<header><b>0</b><section>RELAY BAY<small>HOLD FOR 30s</small></section><b>0</b></header>
+<aside><h1>POEPSIK STARS</h1><p>Keep rivals out of the ring.<br>Hold it for 30s to win.<br>+1 shot per second • Sausage +1 HP</p><button>PLAY 2v2</button></aside>
+<footer>WASD or arrows move • Mouse fire • Space shoot</footer>
+<script type=module src="/main.js"></script>
+<style>
+.stick{position:fixed;width:80px;height:80px;border:2px solid #fff9;border-radius:50%;background:#10284055;pointer-events:none;transform:translate(-50%,-50%)}
+.stick i{display:block;margin:23px;width:30px;height:30px;background:#fffd;border-radius:50%}
+@media(max-width:540px){aside{padding:18px 14px;font-size:13px}footer{font-size:11px}b{padding:8px 14px}section{padding:0 12px}}
+@media(max-height:500px){aside{padding:10px 24px;font-size:12px}p{margin:6px}header{top:1%}footer{bottom:1%}}
+</style>
+<button id="pause" aria-label="Pause" hidden style="position:fixed;right:2%;top:3%;padding:10px 14px">Ⅱ</button>
+<style>
+#ammo,footer{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#102840ed;border-radius:12px;padding:5px 12px}
+#ammo{bottom:calc(3% + 32px);color:#ffdc54;letter-spacing:1px;font-size:15px;box-shadow:0 3px #081e35;pointer-events:none}
+footer{font-size:clamp(10px,2.6vw,13px)}
+@media(max-height:500px){#ammo{bottom:30px;font-size:12px}footer{bottom:2px;font-size:10px}}
+</style>
+<div id="ammo" hidden></div>

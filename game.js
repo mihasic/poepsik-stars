@@ -51,6 +51,9 @@ const soloStarts=[[-17,0],[-15,-10],[-5,-10],[5,-11],[15,-10],[17,0],[15,10],[5,
 export function matchOver(s){
  return s.winner>=0 || (s.mode==='solo' && !!s.players[0].dead)
 }
+export function shotStats({fired,hits}){
+ return {misses:fired-hits,accuracy:fired?Math.round(100*hits/fired):0}
+}
 export function trophyPath(total,claimed=0){
  const steps=Math.max(claimed,Math.floor(total/100))
  return {steps,coins:steps*500,earned:(steps-claimed)*500,next:(steps+1)*100}
@@ -73,7 +76,7 @@ export function create(seed=Math.floor(Math.random()*2**32),mode='control'){
  const players=mode==='solo'
   ? soloStarts.map(([x,z],id)=>({...spawn(id,mode),team:id,x:x*scale,z:z*scale,dx:-Math.sign(x)}))
   : [0,1,2,3].map(id=>spawn(id,mode))
- const s={seed,mode,packs:[],tick:0,players,stats:{hits:0,kills:0,deaths:0},shots:[],score:[0,0],owner:-1,winner:-1}
+ const s={seed,mode,packs:[],tick:0,players,stats:{fired:0,hits:0,kills:0,deaths:0},shots:[],score:[0,0],owner:-1,winner:-1}
  for(let i=0;i<(mode==='hunt'?maxPacks:3);i++)drop(s)
  return s
 }
@@ -279,6 +282,7 @@ export function step(s,inputs){
   if(p.cool)p.cool--
   if(fire&&!p.cool&&p.ammo){
    p.ammo--
+   if(p.id===0)s.stats.fired++
    p.reveal=HZ
    p.cool=p.id?31:17
    const {x,z,dx,dz,team}=p

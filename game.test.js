@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {create,aimRange,matchOver,trophyPath,trophyChange,trophyResult,step,bot,goal,HZ} from './game.js'
+import {create,aimRange,matchOver,shotStats,trophyPath,trophyChange,trophyResult,step,bot,goal,HZ} from './game.js'
 
 test('control does not stack and contesting freezes progress',()=>{
  const s=create()
@@ -137,9 +137,9 @@ test('personal stats count final hits and deaths across respawns and reset each 
    assert.ok(victim.dead)
   }
   eliminate(ally,other,1)
-  assert.deepEqual(s.stats,{hits:0,kills:0,deaths:0})
+  assert.deepEqual(s.stats,{fired:0,hits:0,kills:0,deaths:0})
   eliminate(me,enemy,-3)
-  assert.deepEqual(s.stats,{hits:1,kills:1,deaths:0})
+  assert.deepEqual(s.stats,{fired:1,hits:1,kills:1,deaths:0})
   for(let i=0;i<150;i++)step(s,[])
   const rival=mode==='solo'?s.players[4]:enemy
   eliminate(rival,me,-3)
@@ -150,9 +150,9 @@ test('personal stats count final hits and deaths across respawns and reset each 
   if(mode!=='solo'){
    for(let i=0;i<150;i++)step(s,[])
    eliminate(me,enemy,-3)
-   assert.deepEqual(s.stats,{hits:2,kills:2,deaths:1})
+   assert.deepEqual(s.stats,{fired:2,hits:2,kills:2,deaths:1})
   }
-  assert.deepEqual(create(42,mode).stats,{hits:0,kills:0,deaths:0})
+  assert.deepEqual(create(42,mode).stats,{fired:0,hits:0,kills:0,deaths:0})
  }
 })
 
@@ -539,4 +539,17 @@ test('trophy path keeps coins after a loss and never pays twice on a repeat or r
  for(const total of [0,98,100,101]){
   assert.deepEqual(trophyPath(total,1),{steps:1,coins:500,earned:0,next:200})
  }
+})
+
+test('accuracy counts only fired rounds and rounds the percentage',()=>{
+ const s=duel()
+ assert.deepEqual(shotStats(s.stats),{misses:0,accuracy:0})
+ shoot(s)
+ assert.deepEqual(shotStats(s.stats),{misses:0,accuracy:100})
+ shoot(s,-1)
+ shoot(s)
+ assert.deepEqual(shotStats(s.stats),{misses:1,accuracy:67})
+ s.players[0].ammo=0
+ step(s,[{dx:1,fire:true}])
+ assert.equal(s.stats.fired,3)
 })

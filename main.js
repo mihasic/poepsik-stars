@@ -2,7 +2,7 @@ import {guardPinch} from './pinch.js'
 import {prices,wardrobe,balance,equip} from './shop.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {create,sausageScale,aimRange,fieldScale,matchOver,trophyPath,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
+import {create,sausageScale,aimRange,fieldScale,matchOver,shotStats,trophyPath,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
 const $=q=>document.querySelector(q), panel=$('aside')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
@@ -307,7 +307,10 @@ function stop(){
  if(!$('#placement').hidden)$('#placement').textContent=`#${state.stats.place} / ${state.players.length}`
  $('#stats').hidden=!finished
  $('aside p').hidden=finished
+ const {misses,accuracy}=shotStats(state.stats)
  $('#hits').textContent=state.stats.hits
+ $('#misses').textContent=misses
+ $('#accuracy').textContent=accuracy+'%'
  $('#kills').textContent=state.stats.kills
  $('#deaths').textContent=state.stats.deaths
  panel.hidden=false;$('#pause').hidden=true

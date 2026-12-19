@@ -46,7 +46,9 @@ button{cursor:pointer;background:#ffdc54;color:#18273e;font:inherit;border:none;
 @keyframes streakIn{from{opacity:0;transform:scale(.6)}75%{opacity:1;transform:scale(1.1)}to{opacity:1;transform:scale(1)}}
 #streakHero text{transform-origin:60px 112px;fill:#132644;font:1000 32px system-ui;text-anchor:middle}
 @media(max-height:440px){aside:not([hidden]){max-height:98dvh;overflow-y:auto;touch-action:pan-y}aside *{touch-action:pan-y}}
-#stats #hits{color:#86eaff;margin-bottom:4px}
+#stats #hits,#stats #kills{color:#86eaff;margin-bottom:4px}
+#stats #accuracy{color:#7bf598;font-size:20px}
+#stats #misses{margin-bottom:4px}
 #stats #deaths{color:#ff8493}
 #home{background:#087fe3;color:white;box-shadow:0 4px #055293}
 aside button{padding-inline:16px}
@@ -151,14 +153,14 @@ body:not(.intro) #modes{display:none}
 <p><span id="objective" aria-live="polite">Hold the ring for 30 seconds to win.</span><br>First sausage +5 HP • Each doubles damage<br>Long range 2×<br>5 hits charge your next shot for 5× damage</p>
 <div id="placement" hidden></div>
 <div id="stats" hidden>
- <div>YOUR HITS<strong id="hits">0</strong>YOUR KOs<strong id="kills">0</strong></div>
+ <div>YOUR HITS<strong id="hits">0</strong>MISSES<strong id="misses">0</strong>ACCURACY<strong id="accuracy">0%</strong></div>
  <svg id="streakHero" viewBox="0 0 120 156" role="img" aria-labelledby="streakTitle">
   <title id="streakTitle">Winreeks</title>
   <use id="resultSkin" href="#poepsikArt"/>
   <text id="previousBelly" x="60" y="112" dominant-baseline="central"></text>
   <text id="belly" x="60" y="112" dominant-baseline="central"></text>
  </svg>
- <div>DEATHS<strong id="deaths">0</strong></div>
+ <div>YOUR KOs<strong id="kills">0</strong>DEATHS<strong id="deaths">0</strong></div>
 </div>
 <button id="play">Start</button>
 <button id="openShop" aria-haspopup="dialog" aria-controls="shop">Shop</button>

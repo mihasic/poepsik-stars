@@ -93,10 +93,23 @@ body:not(.intro) #modes{display:none}
 .intro h1 span{color:#ffdc54}
 #credits{display:none}
 .intro #credits{display:block;color:#86eaff;font-size:13px;margin-top:4px}
-.intro button{width:85%;font-size:23px;text-transform:uppercase;letter-spacing:2px}
-@media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro button{padding:7px}}
+.intro aside button{width:85%;font-size:23px;text-transform:uppercase;letter-spacing:2px}
+@media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro aside button{padding:7px}}
 #online{display:none}
 .intro #online{display:block;width:96%;margin:14px auto 0;background:#59e5ca;box-shadow:0 4px #188781}
+.profile,.actions{display:contents}
+#fs{position:fixed;left:max(2%,env(safe-area-inset-left));top:max(3%,env(safe-area-inset-top));padding:0;z-index:20;width:42px;height:42px;font-size:21px;line-height:1}
+@media(orientation:landscape) and (max-height:820px){
+ #fs{top:max(6px,env(safe-area-inset-top));height:28px;font-size:18px;box-shadow:0 2px #dd9323}
+}
+@media(min-width:740px) and (max-height:820px){
+ .intro aside:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;width:min(780px,90vw);padding:20px}
+ .intro .profile,.intro .actions{display:block}
+ .intro h1{font-size:clamp(32px,4vw,40px)}
+ .intro #modes{margin:0}
+ .intro aside p{margin:12px auto;font-size:14px}
+ .intro aside button{font-size:20px;padding-block:9px}
+}
 #lobby{background:#102840;color:white;border:2px solid #347ba2;border-radius:20px;text-align:center;width:min(380px,94vw);max-height:92dvh;overflow:auto;touch-action:pan-y}
 #lobby::backdrop{background:#051325bb}
 #lobby button{font-size:16px;width:auto;margin:6px;padding:10px 14px}
@@ -141,7 +154,7 @@ body:not(.intro) #modes{display:none}
   <circle cx="60" cy="86" r="5" fill="#ffcb28"/>
 </g></defs></svg>
 <header><b>0</b><section><span id="arena">RELAY BAY</span><small>HOLD FOR 30s</small></section><b>0</b></header>
-<aside><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
+<aside><div class="profile"><div class="mode">RELAY BAY • 2v2</div><h1>POEPSIK <span>STARS</span></h1>
 <div id="credits">made by FunnyWorld (Atoe&amp;Misha)</div>
 <div id="trophies" aria-live="polite">🏆 <span id="trophyTotal">0</span><span id="trophyChange" hidden></span><span id="wallet"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="coins">0</span></span></div>
 <div id="coinReward" hidden aria-live="polite"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="earnedCoins"></span></div>
@@ -151,6 +164,7 @@ body:not(.intro) #modes{display:none}
  <span id="remaining"></span>
 </div>
 <div id="winStreak" hidden></div>
+</div><div class="actions">
 <div id="modes" role="radiogroup" aria-label="Game mode">
  <label><input type="radio" name="mode" value="control" checked><span>Control</span></label>
  <label><input type="radio" name="mode" value="ko"><span>Team KO</span></label>
@@ -172,7 +186,7 @@ body:not(.intro) #modes{display:none}
 <button id="play">Start</button>
 <button id="openShop" aria-haspopup="dialog" aria-controls="shop">Shop</button>
 <button id="online">Play Online</button>
-<button id="home" hidden>MAIN MENU</button></aside>
+<button id="home" hidden>MAIN MENU</button></div></aside>
 <dialog id="lobby">
  <h2>CONTROL • 2v2</h2>
  <p id="network" role="status"></p><pre id="roster"></pre>
@@ -201,7 +215,7 @@ body:has(#controls:not([hidden])) footer{display:none}
 @media(max-width:540px){aside{padding:18px 14px;font-size:13px}footer{font-size:11px}b{padding:8px 14px}section{padding:0 12px}}
 @media(max-height:500px){aside{padding:10px 24px;font-size:12px}p{margin:6px}header{top:1%}footer{bottom:1%}}
 </style>
-<button id="fs" aria-label="Fullscreen" title="Fullscreen" style="position:fixed;left:max(2%,env(safe-area-inset-left));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">⛶</button>
+<button id="fs" aria-label="Fullscreen" title="Fullscreen">⛶</button>
 <button id="pause" aria-label="Pause" hidden style="position:fixed;right:max(2%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));padding:10px 14px;z-index:20">Ⅱ</button>
 <div id="fs-tip" hidden style="position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:#102840f2;border:2px solid #347ba2;border-radius:14px;padding:10px 16px;font-size:13px;max-width:90vw;text-align:center;z-index:30;box-shadow:0 6px 20px #0006">For fullscreen on iPhone, tap Share → Add to Home Screen</div>
 <style>

@@ -1,4 +1,4 @@
-import {leaderboard,peers,randomId} from './leaderboard.js'
+import {leaderboard,randomId} from './leaderboard.js'
 import {guardPinch} from './pinch.js'
 import {prices,wardrobe,balance,equip} from './shop.js'
 import * as T from 'three'
@@ -505,8 +505,7 @@ function endOnline(){
 function leaveOnline(){
  const old=session
  session=null
- old?.links?.close()
- old?.socket?.close()
+ old?.link?.close()
  endOnline()
  lobbyPanel.close()
 }
@@ -518,9 +517,7 @@ function renderBoard({rows,id}){
  $('#leaders').textContent=top.map(([key,n])=>(key===id?'YOU   ':key.slice(0,6))+'   '+n).join('\n')
 }
 $('#online').onclick=async()=>{
- const s=session={send:m=>{
-  if(s.socket?.readyState===1)s.socket.send(JSON.stringify(m))
- }}
+ const s=session={send:m=>s.link?.send(m)}
  lobbyPanel.showModal()
  $('#roster').textContent=''
  ready.hidden=true
@@ -530,24 +527,16 @@ $('#online').onclick=async()=>{
  try{db=await(storage??=leaderboard(renderBoard))}
  catch{failed();storage=null}
  if(s!==session)return
- const url=import.meta.env.VITE_STARS_WS||location.origin.replace(/^http/,'ws')+'/stars-v1'
- try{s.socket=new WebSocket(url)}catch{network.textContent='Invalid online address';return}
- if(db)s.links=peers(s.send,db,failed)
- s.socket.onopen=()=>s.send({id:db?.board.id||randomId()})
- s.socket.onclose=e=>{
+ function disconnect(reason){
   if(session!==s)return
-  s.links?.close()
   endOnline()
   ready.hidden=true
-  network.textContent=e.reason||'Disconnected. Leave and try again.'
+  network.textContent=reason||'Disconnected. Leave and try again.'
  }
- s.socket.onmessage=({data})=>{
+ function receive(m){
   if(session!==s)return
-  const m=JSON.parse(data)
-  if(m.type==='peer')return s.links?.signal(m)
   if(m.type==='lobby'){
    s.slot=m.slot
-   s.links?.roster(m.slot,m.roster)
    const waiting=m.slot<0
    ready.hidden=m.busy||waiting&&(m.roster.every(Boolean)||m.roster.some(p=>p?.id===db?.board.id))
    ready.textContent=waiting?'Join':m.roster[m.slot].ready?'Unready':'Ready'
@@ -561,7 +550,7 @@ $('#online').onclick=async()=>{
   if(g.winner>=0){
    const won=g.winner===s.slot%2
    s.result=won?'Victory! • ':'Defeat • '
-   if(won&&db)db.update([],true).then(()=>s.links.broadcast()).catch(failed)
+   if(won&&db)db.update([],true).then(()=>s.link.broadcast()).catch(failed)
    endOnline()
    return
   }
@@ -580,10 +569,33 @@ $('#online').onclick=async()=>{
   s.received=performance.now()
   state={...g,players:g.players.map(p=>({...p}))}
  }
+ try{
+  const [{joinRoom},{mesh}]=await Promise.all([import('trystero'),import('./mesh.js')])
+  if(session!==s)return
+  const urls=['wss://relay.primal.net','wss://relay.snort.social','wss://relay.nostr.net']
+  const room=joinRoom({appId:'poepsik-stars',relayConfig:{urls,redundancy:urls.length}},'control-v2')
+  s.link={close:()=>room.leave()}
+  const {peerId}=await room.getSelf()
+  if(session!==s)return
+  s.link=mesh(room,peerId,db?.board.id||randomId(),receive,disconnect,interrupted=>{
+   if(interrupted){
+    endOnline()
+    s.result='Host left • '
+   }
+   ready.hidden=true
+   network.textContent='Joining lobby…'
+  },db&&{
+   rows:()=>db.board.rows,
+   receive:rows=>db.update(rows).then(changed=>{if(changed)s.link.broadcast()}).catch(failed)
+  })
+ }catch{
+  s.link?.close()
+  disconnect('Could not start peer connections. Leave and try again.')
+ }
 }
 function onlineFrame(now){
  const s=session
- if(now>=s.next&&s.socket.bufferedAmount<4096){
+ if(now>=s.next){
   const tap=!!pendingShot
   s.send({type:'input',tap,...command()})
   s.next=now+30

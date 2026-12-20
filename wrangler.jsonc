@@ -1,8 +1,0 @@
-{
- "name":"poepsik-stars",
- "main":"worker.js",
- "compatibility_date":"2025-09-01",
- "vars":{"GAME_ORIGIN":"https://poepsik.fly.dev"},
- "durable_objects":{"bindings":[{"name":"ARENA","class_name":"Arena"}]},
- "migrations":[{"tag":"v1","new_sqlite_classes":["Arena"]}]
-}

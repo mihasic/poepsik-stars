@@ -81,9 +81,7 @@ export function lobby(){
    }
    const i=seats.indexOf(p)
    if(i<0){if(m?.type==='join')join(p);return}
-   if(m?.type==='peer'&&Number.isInteger(m.to)&&seats[m.to]&&m.to!==i){
-    send(seats[m.to],{type:'peer',from:i,payload:m.payload})
-   }else if(!game&&m?.type==='ready'){
+   if(!game&&m?.type==='ready'){
     p.ready=!p.ready
     idle(p)
     const players=seats.filter(Boolean)

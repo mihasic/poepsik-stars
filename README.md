@@ -8,8 +8,8 @@ The local host advances game.js at 60 Hz. Each tick takes commands keyed by play
 
 ## Multiplayer
 
-Run `npm run dev -- --host` on a trusted LAN and open the same URL on two devices or separate browser profiles. Choose Play Online and Ready on each. Tabs sharing an IndexedDB profile share a player ID and cannot occupy multiple seats. Vite dev and preview provide a single in-memory WebSocket lobby at `/stars-v1`. No separate service is needed locally.
+Open the game over HTTPS or localhost in two separate browser profiles. Choose Play Online and Ready in both. Keep the host tab active. Tabs sharing an IndexedDB profile share a player ID and cannot occupy multiple seats.
 
-The static zip alone cannot host WebSockets. For public play deploy worker.js with wrangler.jsonc to a Cloudflare account with Durable Objects enabled. Check GAME_ORIGIN against the actual game origin. Set the GitHub Actions repository variable VITE_STARS_WS to the deployed wss URL including /stars-v1 before rebuilding. Allow that specific wss origin in the arcade nginx connect-src policy. Alternatively proxy /stars-v1 on the game origin with WebSocket upgrades and leave VITE_STARS_WS unset. The Worker uses a single live object with standard sockets. Connected time and simulation CPU may incur charges. Restarting it drops current matches.
+The static build uses Trystero over public Nostr relays for discovery. No account, API key, Worker or custom server is needed. The arcade's nginx connect-src policy for /games/poepsik-stars/ must allow wss://relay.primal.net, wss://relay.snort.social and wss://relay.nostr.net. Keep this list in sync with main.js.
 
-See [multiplayer notes](docs/multiplayer-plan.md) for leaderboard replication and limitations.
+See [multiplayer notes](docs/multiplayer-plan.md) for hosting, leaderboard replication and limitations.

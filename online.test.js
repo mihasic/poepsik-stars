@@ -1,3 +1,4 @@
+import {mesh} from './mesh.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {merge} from './leaderboard.js'
@@ -18,7 +19,7 @@ class Client extends EventTarget {
  post(msg){this.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(msg)}))}
  close(){this.readyState=3;this.dispatchEvent(new Event('close'))}
 }
-test('single lobby enforces capacity, routes peer messages and fills a vacated seat',t=>{
+test('single lobby enforces capacity, fills a vacated seat',t=>{
  const connect=lobby()
  const clients=Array.from({length:5},(_,i)=>{
   const c=new Client()
@@ -27,8 +28,6 @@ test('single lobby enforces capacity, routes peer messages and fills a vacated s
  })
  t.after(()=>clients.forEach(c=>c.close()))
  assert.deepEqual(clients.map(c=>c.last.slot),[0,1,2,3,-1])
- clients[0].post({type:'peer',to:1,from:3,payload:{scores:[]}})
- assert.equal(clients[1].last.from,0)
  clients[1].close()
  clients[4].post({type:'join'})
  assert.equal(clients[4].last.slot,1)
@@ -69,4 +68,66 @@ test('a complete match reports the same winner and reopens the lobby',t=>{
  assert.equal(a.win,b.win)
  assert.equal(a.last.busy,false)
  a.close();b.close()
+})
+
+test('peers elect a host, share scores, keep late arrivals waiting and regroup after host loss',t=>{
+ t.mock.timers.enable({apis:['Date','setInterval','setTimeout'],now:100000})
+ const peers=new Map(),queue=[]
+ function flush(){
+  while(queue.length)queue.shift()()
+ }
+ function join(peerId,n){
+  const peer={frames:[],scores:[]}
+  const action={
+   onMessage:fn=>peer.receive=fn,
+   async send(data,{target}){
+    for(const [key,p] of peers)if(key!==peerId&&(!target||target===key)){
+     const copy=structuredClone(data)
+     queue.push(()=>p.receive(copy,{peerId}))
+    }
+   }
+  }
+  const room={
+   makeAction:()=>action,
+   onPeerJoin:fn=>peer.join=fn,
+   onPeerLeave:fn=>peer.leave=fn,
+   async leave(){
+    peers.delete(peerId)
+    for(const p of peers.values())p.leave({peerId})
+   }
+  }
+  peer.link=mesh(room,peerId,id(n),m=>{
+   if(m.type==='frame')peer.frames.push(m.game.tick)
+   else peer.lobby=m
+  },assert.fail,interrupted=>peer.interrupted=interrupted,{
+   rows:()=>[[id(n),n]],receive:rows=>peer.scores.push(...rows)
+  })
+  t.after(peer.link.close)
+  peers.set(peerId,peer)
+  for(const [key,p] of peers)if(p!==peer){
+   p.join({peerId})
+   peer.join({peerId:key})
+  }
+  flush()
+  return peer
+ }
+ const a=join('a',1),b=join('b',2)
+ assert.deepEqual(a.scores,[[id(2),2]])
+ assert.equal(a.lobby.slot,0)
+ assert.equal(b.lobby.slot,1)
+ for(const p of [a,b])p.link.send({type:'ready'})
+ flush()
+ t.mock.timers.tick(200)
+ flush()
+ assert.ok(a.frames.length>0)
+ assert.deepEqual(a.frames,b.frames)
+ const c=join('0',3)
+ assert.equal(c.lobby.slot,-1)
+ assert.equal(c.lobby.busy,true)
+ a.link.close()
+ flush()
+ assert.equal(b.interrupted,true)
+ assert.equal(b.lobby.busy,false)
+ assert.deepEqual(b.lobby.roster,c.lobby.roster)
+ assert.notEqual(b.lobby.slot,c.lobby.slot)
 })

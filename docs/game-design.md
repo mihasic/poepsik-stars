@@ -43,4 +43,4 @@ Try one shared objective to see whether players can read a fight, use cover and 
 
 ## Online Control
 
-Play Online joins one public lobby. Two to four people ready up, with bots filling empty seats. Unready players have 60 seconds to confirm. Late arrivals can join when the match ends and space opens. Leaving gives the fighter to a bot. After the result, ready up again for a rematch. The lobby displays online wins shared between browsers. These matches do not affect trophies, streaks or shop rewards.
+Play Online joins one public lobby. Two to four people ready up, with bots filling empty seats. Unready players have 60 seconds to confirm. Late arrivals can join when the match ends and space opens. A guest leaving gives the fighter to a bot. One browser hosts the match. If the host leaves, the match ends without a result and the remaining players regroup. After the result, ready up again for a rematch. The lobby displays online wins shared between browsers. These matches do not affect trophies, streaks or shop rewards.

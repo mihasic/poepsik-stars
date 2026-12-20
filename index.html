@@ -95,6 +95,13 @@ body:not(.intro) #modes{display:none}
 .intro #credits{display:block;color:#86eaff;font-size:13px;margin-top:4px}
 .intro button{width:85%;font-size:23px;text-transform:uppercase;letter-spacing:2px}
 @media(max-height:400px){.intro aside{padding:10px 24px}.intro p{margin:8px;font-size:13px}.intro button{padding:7px}}
+#online{display:none}
+.intro #online{display:block;width:96%;margin:14px auto 0;background:#59e5ca;box-shadow:0 4px #188781}
+#lobby{background:#102840;color:white;border:2px solid #347ba2;border-radius:20px;text-align:center;width:min(380px,94vw);max-height:92dvh;overflow:auto;touch-action:pan-y}
+#lobby::backdrop{background:#051325bb}
+#lobby button{font-size:16px;width:auto;margin:6px;padding:10px 14px}
+#lobby pre{line-height:1.55;font-size:15px;color:#91e7ff}
+#lobby p{font-size:14px}
 </style>
 <body class="intro">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="poepsikArt">
@@ -164,7 +171,15 @@ body:not(.intro) #modes{display:none}
 </div>
 <button id="play">Start</button>
 <button id="openShop" aria-haspopup="dialog" aria-controls="shop">Shop</button>
+<button id="online">Play Online</button>
 <button id="home" hidden>MAIN MENU</button></aside>
+<dialog id="lobby">
+ <h2>CONTROL • 2v2</h2>
+ <p id="network" role="status"></p><pre id="roster"></pre>
+ <button id="ready" hidden>Ready</button><button id="leave">Leave</button>
+ <h3>ONLINE WINS</h3><pre id="leaders"></pre>
+ <p>Shared by players • Unverified • Unranked</p>
+</dialog>
 <dialog id="shop" aria-labelledby="shopTitle">
  <h2 id="shopTitle">SHOP</h2>
  <span id="shopBalance"><img class="coin" src="./poepsik-coin.svg" alt="munten"> <span id="shopCoins">0</span></span>

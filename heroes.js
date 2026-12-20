@@ -109,15 +109,17 @@ export function hero(p,scene,mesh,team){
  }
  oval(root,ink,0,2.77,-.65,.76,.045,.135)
  const bar=oval(root,team,0,2.82,-.65,.69,.04,.09)
- if(!p.id)mesh(root,new T.ConeGeometry(.21,.32,4),0xffcf19,0,3.16,-.65).rotation.z=Math.PI
+ const marker=mesh(root,new T.ConeGeometry(.21,.32,4),0xffcf19,0,3.16,-.65)
+ marker.rotation.z=Math.PI
  root.scale.setScalar(.34)
  let previousX=p.x,previousZ=p.z,phase=0
  const parts=[]
- if(p.id===0)body.traverse(part=>{
+ body.traverse(part=>{
   if(part.isMesh)parts.push([part,part.material])
  })
  let current='standard'
- return function update(player,tick,visible,skin='standard'){
+ return function update(player,tick,visible,skin='standard',local=p.id===0){
+  marker.visible=local
   if(skin!==current){
    for(const [part,original] of parts)part.material=finish(original,skin)
    current=skin

@@ -1,3 +1,4 @@
+import {leaderboard,peers,randomId} from './leaderboard.js'
 import {guardPinch} from './pinch.js'
 import {prices,wardrobe,balance,equip} from './shop.js'
 import * as T from 'three'
@@ -156,7 +157,7 @@ onpointermove=e=>{
  const r=28/Math.max(1,Math.hypot(a.u,a.v))
  a.pad.firstChild.style.transform='translate('+a.u*r+'px,'+a.v*r+'px)'
  }
- else if(playing&&e.pointerType==='mouse'&&!state.players[0].dead){
+ else if(playing&&e.pointerType==='mouse'&&!state.players[localId].dead){
   // Read motion only. Camera scrolling and clicks never supply an aim vector.
   const dx=e.movementX,dz=e.movementY
   if(dx||dz)mouseAim={dx,dz}
@@ -168,7 +169,7 @@ onpointercancel=e=>{
 }
 onpointerup=e=>{
  const a=sticks.get(e.pointerId)
- if(a&&!a.left&&playing&&!state.players[0].dead){
+ if(a&&!a.left&&playing&&!state.players[localId].dead){
   onpointermove(e)
   pendingShot=a.aim?{...a.aim,fire:true}:{auto:true}
  }
@@ -178,7 +179,7 @@ function command(){
  const down=(key,arrow)=>Number(keys.has(key)||keys.has(arrow))
  const x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  const z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')
- if(state.players[0].dead||pendingShot||sticks.size||(!firing&&(x||z)))mouseAim=null
+ if(state.players[localId].dead||pendingShot||sticks.size||(!firing&&(x||z)))mouseAim=null
  const input={x,z,fire:firing}
  if(firing&&mouseAim)Object.assign(input,mouseAim)
  for(const a of sticks.values()){
@@ -286,6 +287,7 @@ function bellyNumber(selector,count){
  number.style.fontSize=Math.min(32,68/String(count).length)+'px'
 }
 function stop(){
+ if(session)return leaveOnline()
  if(!playing)return
  playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
  const result=trophyResult(state,trophies,wins)
@@ -317,14 +319,19 @@ function stop(){
  $('h1').textContent=!finished?'PAUSED':state.winner===0?'VICTORY':'DEFEAT'
  $('#play').textContent=!finished?'RESUME':'PLAY AGAIN'
 }
-onblur=stop;$('#pause').onclick=stop
+onblur=()=>{
+ if(!session)return stop()
+ clearInput()
+ session.send({type:'input'})
+}
+$('#pause').onclick=stop
 onkeydown=e=>{
  if(!playing)return
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
  $('footer').textContent=keyboardHint
  if(e.code==='Escape')stop()
  else if(e.code==='Space'){
-  if(!e.repeat&&!state.players[0].dead)pendingShot={auto:true}
+  if(!e.repeat&&!state.players[localId].dead)pendingShot={auto:true}
  }else keys.add(e.code)
 }
 onkeyup=e=>keys.delete(e.code)
@@ -388,6 +395,9 @@ $('#play').onclick=()=>{
   state=create(undefined,selectedMode())
   models=modelsFor(state)
  }
+ startGame()
+}
+function startGame(){
  const solo=state.mode==='solo'
  $('#arena').textContent=solo?'SOLO':state.mode==='hunt'?'WORSTJESJACHT • '+huntGoal:'RELAY BAY'
  document.querySelectorAll('header b').forEach(el=>el.hidden=solo)
@@ -412,14 +422,15 @@ function timedBanner(selector,duration){
 const showSuperHit=timedBanner('#superHit',1000)
 const showTriple=timedBanner('#triple',2000)
 function frame(now){
- if(playing)acc+=Math.min(.1,(now-last)/1000)*HZ
+ if(session&&playing)onlineFrame(now)
+ else if(playing)acc+=Math.min(.1,(now-last)/1000)*HZ
  last=now
  while(playing&&acc>=1){
   step(state,state.players.map(p=>p.id?bot(state,p):command()))
   acc--
   if(matchOver(state))stop()
  }
- const me=state.players[0]
+ const me=state.players[localId]
  showAim(me)
  packs.forEach((root,i)=>{
   const pack=state.packs[i]
@@ -431,15 +442,15 @@ function frame(now){
  meter.hidden=!playing
  const progress=me.charge>=superGoal?'READY':Math.round(100*me.charge/superGoal)+'%'
  meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.power>1?' • ×'+me.power:'')
- showSuperHit(state.superHitUntil)
- showTriple(state.tripleAt)
+ showSuperHit((state.events?.[localId]||state).superHitUntil)
+ showTriple((state.events?.[localId]||state).tripleAt)
  const scale=fieldScale(state.mode)
  const limitX=Math.max(0,halfWidth*scale-camera.right+1)
  const limitZ=Math.max(0,halfDepth*scale-camera.top*1.132+1)
  camera.position.x=T.MathUtils.clamp(me.x,-limitX,limitX)
  camera.position.z=17+T.MathUtils.clamp(me.z,-limitZ,limitZ)
  for(const p of state.players){
-  models[p.id](p,state.tick,visibleTo(me,p),p.id===0?skins.selected:'standard')
+  models[p.id](p,state.tick,visibleTo(me,p),p.id===localId?skins.selected:'standard',p.id===localId)
  }
  balls.forEach(b=>b.food.visible=false)
  state.shots.forEach((s,i)=>{
@@ -474,3 +485,114 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+let session=null,localId=0,storage
+const lobbyPanel=$('#lobby'),ready=$('#ready'),network=$('#network')
+function clearInput(){
+ pendingShot=null;mouseAim=null;keys.clear();firing=false
+ for(const id of sticks.keys())releaseStick(id)
+}
+function endOnline(){
+ playing=false;controls.hidden=true;$('#pause').hidden=true
+ clearInput()
+ localId=0;state=create();models=modelsFor(state)
+ $('#pause').textContent='Ⅱ'
+ $('#pause').setAttribute('aria-label','Pause')
+ panel.hidden=false
+ document.body.classList.add('intro')
+ if(!lobbyPanel.open)lobbyPanel.showModal()
+}
+function leaveOnline(){
+ const old=session
+ session=null
+ old?.links?.close()
+ old?.socket?.close()
+ endOnline()
+ lobbyPanel.close()
+}
+$('#leave').onclick=leaveOnline
+lobbyPanel.oncancel=leaveOnline
+function renderBoard({rows,id}){
+ const top=rows.slice(0,10)
+ if(!top.some(([key])=>key===id))top.push([id,new Map(rows).get(id)||0])
+ $('#leaders').textContent=top.map(([key,n])=>(key===id?'YOU   ':key.slice(0,6))+'   '+n).join('\n')
+}
+$('#online').onclick=async()=>{
+ const s=session={send:m=>{
+  if(s.socket?.readyState===1)s.socket.send(JSON.stringify(m))
+ }}
+ lobbyPanel.showModal()
+ $('#roster').textContent=''
+ ready.hidden=true
+ network.textContent='Connecting…'
+ const failed=()=>$('#leaders').textContent='Storage unavailable'
+ let db
+ try{db=await(storage??=leaderboard(renderBoard))}
+ catch{failed();storage=null}
+ if(s!==session)return
+ const url=import.meta.env.VITE_STARS_WS||location.origin.replace(/^http/,'ws')+'/stars-v1'
+ try{s.socket=new WebSocket(url)}catch{network.textContent='Invalid online address';return}
+ if(db)s.links=peers(s.send,db,failed)
+ s.socket.onopen=()=>s.send({id:db?.board.id||randomId()})
+ s.socket.onclose=e=>{
+  if(session!==s)return
+  s.links?.close()
+  endOnline()
+  ready.hidden=true
+  network.textContent=e.reason||'Disconnected. Leave and try again.'
+ }
+ s.socket.onmessage=({data})=>{
+  if(session!==s)return
+  const m=JSON.parse(data)
+  if(m.type==='peer')return s.links?.signal(m)
+  if(m.type==='lobby'){
+   s.slot=m.slot
+   s.links?.roster(m.slot,m.roster)
+   const waiting=m.slot<0
+   ready.hidden=m.busy||waiting&&(m.roster.every(Boolean)||m.roster.some(p=>p?.id===db?.board.id))
+   ready.textContent=waiting?'Join':m.roster[m.slot].ready?'Unready':'Ready'
+   ready.onclick=()=>s.send({type:waiting?'join':'ready'})
+   network.textContent=(s.result||'')+(m.busy?'Match in progress':waiting?'Waiting for a seat':'2+ players • Ready within 60s')
+   $('#roster').textContent=m.roster.map((p,i)=>(i%2?'Coral':'Blue ')+'  '+(!p?'Bot':(i===m.slot?'YOU   ':p.id.slice(0,6))+(p.ready?' ✓':''))).join('\n')
+   return
+  }
+  if(m.type!=='frame')return
+  const g=m.game
+  if(g.winner>=0){
+   const won=g.winner===s.slot%2
+   s.result=won?'Victory! • ':'Defeat • '
+   if(won&&db)db.update([],true).then(()=>s.links.broadcast()).catch(failed)
+   endOnline()
+   return
+  }
+  if(!playing){
+   s.result=''
+   localId=s.slot
+   state=g;models=modelsFor(g)
+   lobbyPanel.close()
+   $('#pause').textContent='Leave'
+   $('#pause').setAttribute('aria-label','Leave match')
+   startGame()
+   s.next=0
+  }
+  s.previous=state
+  s.target=g
+  s.received=performance.now()
+  state={...g,players:g.players.map(p=>({...p}))}
+ }
+}
+function onlineFrame(now){
+ const s=session
+ if(now>=s.next&&s.socket.bufferedAmount<4096){
+  const tap=!!pendingShot
+  s.send({type:'input',tap,...command()})
+  s.next=now+30
+ }
+ const t=Math.max(0,Math.min(1,(now-s.received)*HZ/4000))
+ for(const p of state.players){
+  const a=s.previous.players[p.id],b=s.target.players[p.id]
+  if(a.dead||b.dead)continue
+  p.x=a.x+(b.x-a.x)*t
+  p.z=a.z+(b.z-a.z)*t
+ }
+}

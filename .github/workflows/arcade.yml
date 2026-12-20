@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build -- --base=./
+        env:
+          VITE_STARS_WS: ${{ vars.VITE_STARS_WS }}
       - name: Package relative web assets
         working-directory: dist
         run: |

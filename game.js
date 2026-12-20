@@ -284,7 +284,7 @@ export function step(s,inputs){
    p.ammo--
    if(p.id===0)s.stats.fired++
    p.reveal=HZ
-   p.cool=p.id?31:17
+   p.cool=p.id&&!s.humans?.[p.id]?31:17
    const {x,z,dx,dz,team}=p
    const charged=p.charge>=superGoal
    if(charged)p.charge=0
@@ -303,11 +303,13 @@ export function step(s,inputs){
    p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
    const shooter=s.players[b.shooter]
    shooter.charge=Math.min(superGoal,shooter.charge+(b.charged?superGoal/2:1))
+   if(s.events&&b.charged)s.events[b.shooter].superHitUntil=s.tick+HZ
    if(b.charged&&b.shooter===0)s.superHitUntil=s.tick+HZ
    if(!p.hp){
+    if(s.events&&!shooter.dead&&++shooter.streak===3)s.events[b.shooter].tripleAt=s.tick
     if(b.shooter===0){
      s.stats.kills++
-     if(!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
+     if(!s.events&&!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
     }
     if(p.id===0)s.stats.deaths++
     p.carried=0

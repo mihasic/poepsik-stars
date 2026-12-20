@@ -40,3 +40,7 @@ Try one shared objective to see whether players can read a fight, use cover and 
 - Let remote players occupy team positions and agree on hits, time, score and results. Decide how to handle joining, disconnections, replacement bots and pauses before online play.
 - Playtest whether the ring encourages movement or stalemates. Decide whether rounds need a time limit, a tie rule or a different objective.
 - Explore distinct silhouettes, abilities and a visual theme after testing readability. Character progression, additional modes and matchmaking are undecided.
+
+## Online Control
+
+Play Online joins one public lobby. Two to four people ready up, with bots filling empty seats. Unready players have 60 seconds to confirm. Late arrivals can join when the match ends and space opens. Leaving gives the fighter to a bot. After the result, ready up again for a rematch. The lobby displays online wins shared between browsers. These matches do not affect trophies, streaks or shop rewards.

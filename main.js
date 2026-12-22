@@ -4,7 +4,9 @@ import {prices,wardrobe,balance,equip} from './shop.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {create,sausageScale,aimRange,fieldScale,matchOver,shotStats,trophyPath,trophyResult,step,bot,huntGoal,eatInterval,koGoal,superGoal,HZ,maxPacks,radius,visibleTo,concealed,halfWidth,halfDepth} from './game.js'
-const $=q=>document.querySelector(q), panel=$('aside')
+import {terrain} from './terrain.js'
+import {hero} from './heroes.js'
+const $=q=>document.querySelector(q), panel=$('aside'), duelEl=$('#duel'), ammoEl=$('#ammo'), statusEl=$('small'), scoreEls=document.querySelectorAll('header b')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
 camera.position.set(0,32,17);camera.lookAt(0,0,0)
 const renderer=new T.WebGLRenderer({antialias:true})
@@ -32,14 +34,13 @@ function box(parent,c,x,y,z,w,h,d){
  if(!shapes.has(key))shapes.set(key,new RoundedBoxGeometry(w,h,d,2,.12))
  return mesh(parent,shapes.get(key),c,x,y,z)
 }
-import {terrain} from './terrain.js'
 const field=new T.Group()
 scene.add(field)
 terrain(field,box)
-const ring=mesh(field,new T.RingGeometry(radius-.1,radius+.1,80),0xffffff,0,.03,0)
+const ring=new T.Mesh(new T.RingGeometry(radius-.1,radius+.1,80),new T.MeshBasicMaterial())
+ring.position.y=.03
 ring.rotation.x=-Math.PI/2
-ring.material=new T.MeshBasicMaterial()
-import {hero} from './heroes.js'
+field.add(ring)
 // Share the curved casing across pickups and flying rounds.
 const sausage=new T.Group()
 function centerline(x){
@@ -79,9 +80,10 @@ function modelsFor(match){
  return modelSets.get(solo).models
 }
 let models=modelsFor(state)
+const trailShape=new T.SphereGeometry(.21,10,8)
 function round(){
  const food=sausage.clone()
- const trail=mesh(food,new T.SphereGeometry(.21,10,8),colors[0],-.78,0,.14)
+ const trail=mesh(food,trailShape,colors[0],-.78,0,.14)
  trail.scale.x=1.65
  scene.add(food)
  return {food,trail}
@@ -289,7 +291,7 @@ function bellyNumber(selector,count){
 function stop(){
  if(session)return leaveOnline()
  if(!playing)return
- playing=false;pendingShot=null;mouseAim=null;keys.clear();controls.hidden=true;for(const id of sticks.keys())releaseStick(id);firing=false
+ playing=false;controls.hidden=true;clearInput()
  const result=trophyResult(state,trophies,wins)
  const finished=result!==null
  if(finished){
@@ -437,11 +439,10 @@ function frame(now){
   root.visible=!!pack
   if(pack)root.position.set(pack.x,.012*Math.sin(state.tick*.06+i),pack.z)
  })
- $('#duel').hidden=!(playing&&state.mode==='solo'&&state.tick<state.duelUntil)
- const meter=$('#ammo')
- meter.hidden=!playing
+ duelEl.hidden=!(playing&&state.mode==='solo'&&state.tick<state.duelUntil)
+ ammoEl.hidden=!playing
  const progress=me.charge>=superGoal?'READY':Math.round(100*me.charge/superGoal)+'%'
- meter.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.power>1?' • ×'+me.power:'')
+ ammoEl.textContent='HP '+me.hp+' • AMMO '+me.ammo+' • SUPER '+progress+(me.power>1?' • ×'+me.power:'')
  showSuperHit((state.events?.[localId]||state).superHitUntil)
  showTriple((state.events?.[localId]||state).tripleAt)
  const scale=fieldScale(state.mode)
@@ -465,20 +466,19 @@ function frame(now){
  ring.material.color.set(colors[owner]??(owner===-2?0xffd343:0xffffff))
  if(state.mode==='solo'){
   const alive=players.filter(p=>!p.dead).length
-  $('small').textContent=alive+' LEFT'+(concealed(me)&&!me.dead?' • HIDDEN':'')
+  statusEl.textContent=alive+' LEFT'+(concealed(me)&&!me.dead?' • HIDDEN':'')
  }else{
-  document.querySelectorAll('header b').forEach((el,i)=>el.textContent=state.mode==='control'?Math.floor(score[i]/HZ):score[i])
-  const status=$('small')
-  if(me.dead)status.textContent='RETURN IN '+Math.ceil(me.dead/HZ)
+  scoreEls.forEach((el,i)=>el.textContent=state.mode==='control'?Math.floor(score[i]/HZ):score[i])
+  if(me.dead)statusEl.textContent='RETURN IN '+Math.ceil(me.dead/HZ)
   else if(state.mode==='hunt'){
    const seconds=Math.ceil((eatInterval-state.tick%eatInterval)/HZ)
    const distance=q=>Math.hypot(q.x-me.x,q.z-me.z)
    const nearest=state.packs.reduce((a,b)=>!a||distance(b)<distance(a)?b:a,null)
    const arrow=nearest?'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(nearest.z-me.z,nearest.x-me.x)*4/Math.PI)+8)%8]:''
-   status.textContent=arrow+' 🌭 • '+me.carried+' OP ZAK • ETEN IN '+seconds+'s'
+   statusEl.textContent=arrow+' 🌭 • '+me.carried+' OP ZAK • ETEN IN '+seconds+'s'
   }else{
    const objective=state.mode==='ko'?'FIRST TO '+koGoal+' KOs':['CONTESTED','HOLD FOR 30s','BLUE CONTROL','CORAL CONTROL'][owner+2]
-   status.textContent=(concealed(me)?'HIDDEN • ':'')+objective
+   statusEl.textContent=(concealed(me)?'HIDDEN • ':'')+objective
   }
  }
  renderer.render(scene,camera)
@@ -600,7 +600,7 @@ function onlineFrame(now){
   s.send({type:'input',tap,...command()})
   s.next=now+30
  }
- const t=Math.max(0,Math.min(1,(now-s.received)*HZ/4000))
+ const t=T.MathUtils.clamp((now-s.received)*HZ/4000,0,1)
  for(const p of state.players){
   const a=s.previous.players[p.id],b=s.target.players[p.id]
   if(a.dead||b.dead)continue

@@ -1,4 +1,5 @@
 export const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+export const isPlayerId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)
 
 // Merge by maximum, so duplicates and out-of-order peer updates are harmless.
 export function merge(rows,incoming,self){
@@ -7,7 +8,7 @@ export function merge(rows,incoming,self){
   for(const entry of incoming){
    if(!Array.isArray(entry))continue
    const [id,n]=entry
-   if(typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)&&id!==self&&
+   if(isPlayerId(id)&&id!==self&&
       Number.isSafeInteger(n)&&n>0&&n<=1000000)
     scores.set(id,Math.max(scores.get(id)||0,n))
   }

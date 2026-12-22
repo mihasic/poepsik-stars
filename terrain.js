@@ -60,9 +60,10 @@ export function terrain(scene,box){
   }
  }
  const batch=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial({flatShading:true}),leaves.length)
+ const matrix=new T.Matrix4(), color=new T.Color()
  leaves.forEach(([x,z,h],i)=>{
-  batch.setMatrixAt(i,new T.Matrix4().makeScale(.32,h,.32).setPosition(x,.025,z))
-  batch.setColorAt(i,new T.Color().setHSL(.23+rand()*.12,.64,.29+rand()*.13))
+  batch.setMatrixAt(i,matrix.makeScale(.32,h,.32).setPosition(x,.025,z))
+  batch.setColorAt(i,color.setHSL(.23+rand()*.12,.64,.29+rand()*.13))
  })
  scene.add(batch)
  for(const [x,z,w,d] of walls){

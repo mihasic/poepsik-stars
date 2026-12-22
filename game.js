@@ -1,5 +1,6 @@
 export const HZ=60, goal=30*HZ, radius=2.6
-export const halfWidth=20, halfDepth=13, fighterRadius=.17
+export const halfWidth=20, halfDepth=13
+const fighterRadius=.17
 export const fieldScale=mode=>mode==='solo'||mode==='hunt'?2:1
 export const bushes=[
  [-10,1,4,3],[10,-1,4,3],[-5,-4,4,2],[5,4,4,2],
@@ -35,12 +36,11 @@ function random(s){
  return s.seed/4294967296
 }
 function drop(s){
- const sites=[]
+ const sites=[], scale=fieldScale(s.mode), occupied=[...s.packs,...s.players.filter(p=>!p.dead)]
  for(const side of [-1,1]){
   for(const [x,z] of [[13,0],[9,3],[7,0],[5,-5],[3,0],[2,2.4],[6,6],[1,-3.3]]){
-   const scale=fieldScale(s.mode)
    const spot={x:side*x*scale,z:side*z*scale}
-   if([...s.packs,...s.players.filter(p=>!p.dead)].every(q=>length(q.x-spot.x,q.z-spot.z)>1.6))sites.push(spot)
+   if(occupied.every(q=>length(q.x-spot.x,q.z-spot.z)>1.6))sites.push(spot)
   }
  }
  if(sites.length)s.packs.push(sites[Math.floor(random(s)*sites.length)])
@@ -297,37 +297,34 @@ export function step(s,inputs){
   b.x+=b.dx*shotSpeed;b.z+=b.dz*shotSpeed
   if(blocked(s.mode,b))return false
   const p=s.players.find(p=>!p.dead&&p.team!==b.team&&length(p.x-b.x,p.z-b.z)<fighterRadius+shotRadius)
-  if(p){
-   if(b.shooter===0)s.stats.hits++
-   const far=shotLife-b.life+1>=shotLife/2
-   p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
-   const shooter=s.players[b.shooter]
-   shooter.charge=Math.min(superGoal,shooter.charge+(b.charged?superGoal/2:1))
-   if(s.events&&b.charged)s.events[b.shooter].superHitUntil=s.tick+HZ
-   if(b.charged&&b.shooter===0)s.superHitUntil=s.tick+HZ
-   if(!p.hp){
-    if(s.events&&!shooter.dead&&++shooter.streak===3)s.events[b.shooter].tripleAt=s.tick
-    if(b.shooter===0){
-     s.stats.kills++
-     if(!s.events&&!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
-    }
-    if(p.id===0)s.stats.deaths++
-    p.carried=0
-    p.dead=s.mode==='solo'?1:150
-    if(s.mode==='solo'){
-     const alive=s.players.filter(q=>!q.dead)
-     if(p.id===0)s.stats.place=alive.length+1
-     if(alive.length===2)s.duelUntil=s.tick+2*HZ
-     if(alive.length===1){
-      s.winner=alive[0].id
-      if(s.winner===0)s.stats.place=1
-     }
-    }
-    if(s.mode==='ko'&&s.winner<0&&++s.score[b.team]>=koGoal)s.winner=b.team
-   }
-   return false
+  if(!p)return --b.life>0
+  if(b.shooter===0)s.stats.hits++
+  const far=shotLife-b.life+1>=shotLife/2
+  p.hp=Math.max(0,p.hp-b.damage*(far?2:1))
+  const shooter=s.players[b.shooter]
+  shooter.charge=Math.min(superGoal,shooter.charge+(b.charged?superGoal/2:1))
+  if(s.events&&b.charged)s.events[b.shooter].superHitUntil=s.tick+HZ
+  if(b.charged&&b.shooter===0)s.superHitUntil=s.tick+HZ
+  if(p.hp)return false
+  if(s.events&&!shooter.dead&&++shooter.streak===3)s.events[b.shooter].tripleAt=s.tick
+  if(b.shooter===0){
+   s.stats.kills++
+   if(!s.events&&!shooter.dead&&++shooter.streak===3)s.tripleAt=s.tick
   }
-  return --b.life>0
+  if(p.id===0)s.stats.deaths++
+  p.carried=0
+  p.dead=s.mode==='solo'?1:150
+  if(s.mode==='solo'){
+   const alive=s.players.filter(q=>!q.dead)
+   if(p.id===0)s.stats.place=alive.length+1
+   if(alive.length===2)s.duelUntil=s.tick+2*HZ
+   if(alive.length===1){
+    s.winner=alive[0].id
+    if(s.winner===0)s.stats.place=1
+   }
+  }
+  if(s.mode==='ko'&&s.winner<0&&++s.score[b.team]>=koGoal)s.winner=b.team
+  return false
  })
  if(s.mode!=='control')return
  const teams=new Set(s.players.filter(p=>!p.dead&&length(p.x,p.z)<=radius*scale).map(p=>p.team))

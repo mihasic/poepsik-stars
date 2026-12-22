@@ -43,15 +43,17 @@ export function hero(p,scene,mesh,team){
  }
  function tube(parent,color,x,y,z,r,len){
   const part=mesh(parent,cylinder,color,x,y,z)
-  part.scale.set(r,len,r);part.rotation.x=Math.PI/2
+  part.scale.set(r,len,r)
   return part
  }
- const shadow=mesh(root,new T.CircleGeometry(.65,32),ink,0,.012,0)
+ const shadow=new T.Mesh(new T.CircleGeometry(.65,32),new T.MeshBasicMaterial({color:ink,opacity:.27,transparent:true}))
+ shadow.position.y=.012
  shadow.rotation.x=-Math.PI/2
- shadow.material=new T.MeshBasicMaterial({color:ink,opacity:.27,transparent:true})
- const teamRing=mesh(root,new T.RingGeometry(.62,.705,40),team,0,.024,0)
+ root.add(shadow)
+ const teamRing=new T.Mesh(new T.RingGeometry(.62,.705,40),new T.MeshBasicMaterial({color:team}))
+ teamRing.position.y=.024
  teamRing.rotation.x=-Math.PI/2
- teamRing.material=new T.MeshBasicMaterial({color:team})
+ root.add(teamRing)
  oval(torso,team,0,.08,0,.43,.52,.33)
  oval(torso,accent,0,.39,0,.46,.14,.4)
  oval(torso,white,0,.02,.22,.29,.34,.15)
@@ -91,9 +93,9 @@ export function hero(p,scene,mesh,team){
  mesh(head,new T.TubeGeometry(smile,10,.017,6),ink,0,0,0)
  // Compact hand-held blaster on the right, with a bright muzzle band.
  const gun=joint(arms[1],.07,-.6,.19)
- tube(gun,ink,0,-.12,0,.135,.55).rotation.x=0
- tube(gun,accent,0,-.36,0,.146,.1).rotation.x=0
- tube(gun,ink,0,-.44,0,.09,.08).rotation.x=0
+ tube(gun,ink,0,-.12,0,.135,.55)
+ tube(gun,accent,0,-.36,0,.146,.1)
+ tube(gun,ink,0,-.44,0,.09,.08)
  // Each hood has its own trim.
  if(p.id===0){
   for(const x of [-.16,0,.16])oval(head,accent,x,.614,.025,.048,.079,.26).rotation.z=-x

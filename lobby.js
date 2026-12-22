@@ -1,4 +1,5 @@
 import {create,step,bot,HZ} from './game.js'
+import {isPlayerId} from './leaderboard.js'
 
 export function lobby(){
  const seats=Array(4).fill(null),waiting=new Set()
@@ -72,7 +73,7 @@ export function lobby(){
    let m
    try{m=JSON.parse(data)}catch{return}
    if(!p.id){
-    if(typeof m?.id!=='string'||!/^([a-f0-9]{32})$/.test(m.id))return socket.close(1008,'Invalid ID')
+    if(!isPlayerId(m?.id))return socket.close(1008,'Invalid ID')
     clearTimeout(p.timeout)
     p.id=m.id
     join(p)
